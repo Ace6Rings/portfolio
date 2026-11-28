@@ -42,7 +42,6 @@
       font-size: 0.85rem;
       white-space: nowrap;
     }
-    .nowrap { white-space: nowrap; }
     nav { margin: 1rem 0; font-size: 0.95rem; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; }
@@ -83,19 +82,12 @@
     <h1>Steven Xie</h1>
     <p class="subtitle">Student</p>
     <p>A simple index of my engineering projects and build notes.</p>
-    <!-- Optional contact links:
-    <nav aria-label="Contact links">
-      <a href="https://github.com/YOUR_USERNAME" target="_blank" rel="noopener noreferrer">GitHub</a>
-    </nav>
-    -->
-    <nav aria-label="Page sections">
-      <a href="#index">Index</a> &middot;
-      <a href="#projects">Projects</a> &middot;
-      <a href="#reports">Write-Ups</a>
-    </nav>
+    
+    <nav aria-label="Page sections"><a href="#index">Index</a> &middot; <a href="#projects">Projects</a> &middot; <a href="#reports">Write-Ups</a></nav>
   </header>
   <hr />
   <main>
+
     <section id="index">
       <h2>Project Index</h2>
       <div class="table-wrap">
@@ -105,57 +97,147 @@
               <th>Year</th>
               <th>Project</th>
               <th>Description</th>
-              <th>Write-Up</th>
             </tr>
           </thead>
           <tbody>
-            <!-- Add one <tr> per project -->
             <tr>
               <td class="mono">2026</td>
-              <td><a href="#report-proj-1">01. Project Title</a></td>
-              <td>Short one-line description of your project.</td>
-              <td class="nowrap"><a href="#report-proj-1">Read Write-Up</a></td>
+              <td><a href="#proj-aceputer">Aceputer</a></td>
+              <td>8 bit computer for CEC</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
     <hr />
-
     <section id="projects">
       <h2>Engineering Projects</h2>
-      <!-- Add one <article> per project -->
-      <article id="proj-1">
-        <h3>01. Project Title</h3>
+      <article id="proj-aceputer">
+        <h3>Aceputer</h3>
         <p class="meta">2026</p>
-        <p>Short one-line description of your project.</p>
-        <p class="links">
-          <a href="#report-proj-1"><strong>Read Full Write-Up / Report &rarr;</strong></a> &middot;
-          <a href="https://github.com/YOUR_USERNAME/YOUR_REPO" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
-        </p>
+        <p>8 bit computer for CEC</p>
+        
+        
+        <p class="links"><a href="#report-proj-aceputer"><strong>Read Full Write-Up / Report &rarr;</strong></a> &middot; <a href="https://github.com/Ace6Rings/Aceputer" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
       </article>
     </section>
     <hr />
-
     <section id="reports">
       <h2>Project Write-Ups &amp; Reports</h2>
-      <!-- Full report matching #report-proj-1 -->
-      <article id="report-proj-1" class="report-entry">
-        <p class="back-link"><a href="#index">&larr; Back to Project Index</a></p>
-        <h3>01. Project Title</h3>
+      <article id="report-proj-aceputer" class="report-entry">
+        <p class="back-link"><a href="#proj-aceputer">&larr; Back to Aceputer</a> &middot; <a href="#index">Project Index</a></p>
+        <h3>Aceputer</h3>
         <p class="meta">2026</p>
-        <p class="links">
-          <a href="https://github.com/YOUR_USERNAME/YOUR_REPO" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
-        </p>
+        <p class="links"><a href="https://github.com/Ace6Rings/Aceputer" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
         <div class="report-body">
-          <h4>Overview</h4>
-          <p>Replace this with your full project write-up or export directly from your Markdown file using the app.</p>
-          <!-- Example picture:
-          <figure>
-            <img src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/HEAD/images/photo.png" alt="Project photo" loading="lazy" />
-            <figcaption>Project photo</figcaption>
-          </figure>
-          -->
+<p><img src="https://raw.githubusercontent.com/Ace6Rings/workflows/gds/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/docs/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/test/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/fpga/badge.svg" alt="" loading="lazy" /></p>
+<h3>INTRODUCTION</h3>
+<h5>WHAT IS THIS PROJECT?</h5>
+<p>Aceputer is a simple 8 bit CPU using 16 bit wide instructions. I made this project to further my understanding of how CPUs work and also because I find computers fascinating.</p>
+<p>This is my first project written in verilog and also my first cpu. I also have limited coding experience, so there&#39;s that too.</p>
+<p>This project was initially built in one big module, you can see that in the commits history before the merge on 11/27. Now, it is split into three different modules. One top module with all the actual logic, a QSPI module (didn&#39;t exist before the merge in the main branch), and a SRAM controller module. More details later.</p>
+<p>This is sponsored by Hackclub ASIC (a program that helps teens to manufacture their own chips through TinyTapeout) and made for Stuy CEC (Computer Engineering Club)</p>
+<p>Note: to avoid rambling, the things I will be discussing will be more conceptual rather than saying more specific things about how the code works. I think I did a pretty good job at commenting the code, so just look at that. This also means that the explanations of the cpu, including the tests and explanation of the waveform is simplified for clarity&#39;s sake.</p>
+<h3>SPECS</h3>
+<p>This CPU uses a SRAM macro, the <a href="https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724" target="_blank" rel="noopener noreferrer">repository</a> is/will also be linked in the resources tab. It has 256 cells, and each cell is a byte long.</p>
+<p>This CPU features a QSPI module, a custom SRAM controller that is made specifically to the CPU&#39;s architecture, and some speed optimizations such as prefetching instructions.</p>
+<h4>OPCODES</h4>
+<div class="table-wrap"><table>
+  <thead><tr><th>Instruction</th><th>OPCODE</th><th>RD</th><th>RS1</th><th>RS2</th><th>DATA/ADDRESS/ETC.</th></tr></thead>
+  <tbody>
+    <tr><td>OUT</td><td>[15:12]</td><td>NONE</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>ADD</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>[0] (carry select)</td></tr>
+    <tr><td>SUB</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>ADDI</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:1] (8-bit immediate)</td></tr>
+    <tr><td>STORE</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:1] (8-bit SRAM addr)</td></tr>
+    <tr><td>LOAD</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:1] (8-bit SRAM addr)</td></tr>
+    <tr><td>SHL</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>NONE</td></tr>
+    <tr><td>SHR</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>NONE</td></tr>
+    <tr><td>LDI</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:1] (8-bit immediate)</td></tr>
+    <tr><td>XOR</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>MOV</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>NONE</td><td>NONE</td></tr>
+    <tr><td>COMP</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>AND</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>JZ</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:2] (7-bit PC)</td></tr>
+    <tr><td>JNZ</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:2] (7-bit PC)</td></tr>
+    <tr><td>HALT</td><td>[15:12]</td><td>NONE</td><td>NONE</td><td>NONE</td><td>NONE</td></tr>
+  </tbody>
+</table></div>
+<p>The instructions are pretty straight forward. Each opcode takes the 4 most significant bits, then RD (destination register), and rs1/rs2 (source registers) take 3 bits each. Some opcodes don&#39;t have source registers, and instead uses [8:1] as part of the computation. For ADDI, it was supposed to have a RD and one RS, but i didn&#39;t have enough space, so RD and RS is the same.</p>
+<p>ADD also have a carry option, which is enabled by the least significant bit of the instruction.</p>
+<p>This CPU does not have a full sign, carry, zero, etc flags because I didn&#39;t have enough time to implement it.</p>
+<p>Lastly, there is one specialish features in this CPU, prefetching. To optimize the speed of the CPU, I put in two instruction registers, both 16 bits wide. Instruction_reg[0] is the instruction that the CPU actually executes, and instruction_reg[1] is the next instruction. Instruction_reg[1] updates while the cpu is executing the current instruction so that when it completes, the next instruction is already ready to be moved into instruction_reg[0] to be executed. There are some limitations, such as it still being pretty slow and that it cannot prefetch while the current instruction does anything with the RAM (since the instructions and the general memory pool comes from the same place)</p>
+<h3>Modules</h3>
+<h4>Top Module</h4>
+<p>The top module is &quot;project.v&quot; under the source folder.</p>
+<p>Since this CPU started off as just one big module, I didn&#39;t have an actual top module that connects everything cleanly like how I was supposed to. But since there isn&#39;t much going on, I think its fine.</p>
+<h5>Finite State machine</h5>
+<p>It is built around one finite state machine with 7 states: PROGRAM, EXECUTE, HALT, MEM_WAIT, OUTPUT, PROGRAM_WRITE, and PROGRAM_READ.</p>
+<p>PROGRAM: state where the CPU is currently being programmed. In this version, PROGRAM is just a state where it configures a bunch of stuff before it hands it to PROGRAM_WRITE (I&#39;m not going to be super specific since you could just look at the code, hopefully you can read it). The last instruction MUST be a HALT instruction, meaning that it stops the CPU. I used to have it display the output register, but that job is done by OP_OUT now.</p>
+<p>EXECUTE: Does the computation. Importantly, whether the CPU actually does anything is determined by the &quot;instruction_complete&quot; register so that the cpu doesn&#39;t execute the same instruction twice while it is still fetching the next instruction.</p>
+<p>HALT: it just does nothing</p>
+<p>MEM_WAIT: It is when the cpu waits for the sram controller to finish getting the relevant data and send it to the top module.</p>
+<p>OUTPUT: outputs whatever the cpu wants. Though it does not support outputing more than 16 bits of data in one instruction.</p>
+<p>PROGRAM_WRITE: writing the program to the SRAM. Basically the top module takes the 16 bit instruction from the QSPI module, tells the sram controller that it has the 16 bit instruction ready for writing. Once the sram controller is ready for the request, it writes and the top module takes the next 16 bit instruction. Once a halt instruction is detected, it enters program read.</p>
+<p>PROGRAM_READ: Reads the first instruction, after that, the prefetcher logic does the rest.</p>
+<h4>QSPI</h4>
+<p>QSPI is pretty straight forward. It receives four bits at a time during programming. The four bits are put into a register that shifts by four for every new nibble. Once it is full, the word_valid flag is raised and the cpu can then take that data. The cpu gives back an ack signal, which tells it to start loading the next instruction.</p>
+<h4>SRAM Controller</h4>
+<p>The SRAM Controller have its own finite state machine.</p>
+<p>READ_WAIT: Wait for the sram to return the requested byte</p>
+<p>READ_CAPTURE: Takes the outputted byte</p>
+<p>WRITE: Writes stuff</p>
+<p>IDLE: does nothing</p>
+<p>RESP_WAIT: Once the sram have the data, it waits for the cpu to take that value before returning to IDLE.</p>
+<p>The states might seem to be simple (or at least its description is). But that is because the real things are done by the req_type, or request type. The CPU always send a 2 bit wide signal that tells the SRAM Controller what kind of request it is.</p>
+<p>READ_BYTE</p>
+<p>WRITE_BYTE</p>
+<p>READ_WORD</p>
+<p>WRITE_WORD</p>
+<p>It is important to note that state transitions are done completely sequentially. The IDLE state does all of the state transitioning logic and also enables SRAM read/write. This is to make the code cleaner (albeit slower, prolly). I tried to optimize this, and I think it worked pretty well.</p>
+<h3>TESTS</h3>
+<h4>QSPI</h4>
+<h5>QSPI MOSI</h5>
+<p>(ignore the miso lol)</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/79678626-e517-45b1-9dba-f17b8b917747" alt="qspi_waves_real" loading="lazy" />
+  <figcaption>qspi_waves_real</figcaption>
+</figure>
+<p>This is pretty straight forward.</p>
+<p>Look at the MOSI signal (3rd one from the top). We can see that there are 4 signals before the &quot;word_valid&quot; and &quot;ack&quot; signal pulls high. That is because 4 signals make a full 16 bit instruction (cuz 4 * 4 is 16). ACK is pulled high with word_valid because ACK is determined combinationally in the top module. You can look at the code for more details.</p>
+<p>Take notice of the RX_counter. It also updates four times (as expected), and pulls word_valid high (as expected) aswell.</p>
+<p>Notice how the req_rdy pulls low for a few cycles before it goes up again. That is the sram writing to memory, which is also expected behavior.</p>
+<h5>QSPI MISO</h5>
+<p>MISO will have two waveforms to look at. The first one is just a regular output.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/4cb80c1f-5659-444b-98eb-319a32d98bc1" alt="qspi_waves_real_out" loading="lazy" />
+  <figcaption>qspi_waves_real_out</figcaption>
+</figure>
+<p>Note: there is a rx counter getting triggered because it always triggers when !cs, !word_valid, and !req_out are all true. It is harmless for this application since the cpu would&#39;ve been out of the program state (mosi only matters during programming). Note also exists in the code.</p>
+<p>Like MOSI, this is also pretty straight forward. req_out is pulled high when the cpu is in the output state, and receives a 16 bit word to output (not in the waveform for clarity&#39;s sake). Then, the tx counter increments, and miso start working. Pretty simple!</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/be24955f-c415-44c3-b316-13176d3bfd24" alt="qspi_out_consecutive" loading="lazy" />
+  <figcaption>qspi_out_consecutive</figcaption>
+</figure>
+<p>State 100 means output, while state 001 means execute.</p>
+<p>This test isn&#39;t so much more different than the last one. This time, the cpu have two consecutive output instructions. Notice that MISO sends two signals each time after every output state, and qspi_dat_sent is pulled high at the end. The PC doesn&#39;t increment by one because it is jumping.</p>
+<h4>RAM</h4>
+<h5>Read</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/856e0eb0-18ae-48e9-a523-f9d31bac850d" alt="ram_read" loading="lazy" />
+  <figcaption>ram_read</figcaption>
+</figure>
+<p>The image might look overwhelming, but it isn&#39;t so bad. Lets start at the very beginning (left of the red line). The state is 100, which is IDLE. Remember that the IDLE state handles most of the state transitions, requests data for the first byte, and switches the state to the relevant one. Here, we are looking at reading ram.</p>
+<p>Notice that the states follow a common pattern: It starts at IDLE, then READ_WAIT, then READ_CAPTTURE, then RESP_WAIT, then it goes back to IDLE. Note: currently, for reading, resp_wait actually doesn&#39;t do much because it auto acknowledges in the top module. It is just there ig.</p>
+<p>Notice how sram_out combines the two signals of sram_dout, and on the same edge, out_rdy is pulled high. This is done again and again!</p>
+<h5>Write</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/d17b96e1-53fd-4a23-b893-2851e3b6a645" alt="ram_write" loading="lazy" />
+  <figcaption>ram_write</figcaption>
+</figure>
+<p>Now that you have some idea how read works, write should also come naturally. req_valid and req_valid are both high on the red line, which initiates a write. On the next edge, sram_addr, sram_din (data in), and sram_wdata_reg are all updated. Notice how the two signals of sram_din is the same as req_wdata_reg? Thats because the data are latched into that register, which is then split apart and updated in two clock cycles. when it is done, it transitions to resp_wait, then idle. The cycle repeats beautifully (imo).</p>
+<h3>Conclusion</h3>
+<p>For the next cpu, I will make it have a 16 bit datapath with a 32 bit wide instruction set, and have two sram instances both 8 bits wide (or 1 sram instance 16 bits wide). I will use the same qspi module and maybe even the same sram controller module since they both are good. The main changes will be how I structure my code and make the top module logic cleaner and better. I will also probably add uart, and properly support overflow, negatives, etc.</p>
         </div>
       </article>
     </section>

@@ -49,6 +49,7 @@
     th { background-color: #f7f7f7; font-weight: 600; }
     details { margin: 0.75rem 0; }
     summary { cursor: pointer; font-weight: 600; }
+    .report-details .report-body { margin-top: 0.75rem; }
     figure { margin: 1rem 0; }
     img { max-width: 100%; height: auto; border: 1px solid #d4d4d4; }
     figcaption { font-size: 0.85rem; color: #555555; margin-top: 0.25rem; }
@@ -129,7 +130,9 @@
         <h3>Aceputer</h3>
         <p class="meta">2026</p>
         <p class="links"><a href="https://github.com/Ace6Rings/Aceputer" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
-        <div class="report-body">
+        <details class="report-details">
+          <summary>Write-Up / Report</summary>
+          <div class="report-body">
 <p><img src="https://raw.githubusercontent.com/Ace6Rings/workflows/gds/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/docs/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/test/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/fpga/badge.svg" alt="" loading="lazy" /></p>
 <h3>INTRODUCTION</h3>
 <h5>WHAT IS THIS PROJECT?</h5>
@@ -238,9 +241,22 @@
 <p>Now that you have some idea how read works, write should also come naturally. req_valid and req_valid are both high on the red line, which initiates a write. On the next edge, sram_addr, sram_din (data in), and sram_wdata_reg are all updated. Notice how the two signals of sram_din is the same as req_wdata_reg? Thats because the data are latched into that register, which is then split apart and updated in two clock cycles. when it is done, it transitions to resp_wait, then idle. The cycle repeats beautifully (imo).</p>
 <h3>Conclusion</h3>
 <p>For the next cpu, I will make it have a 16 bit datapath with a 32 bit wide instruction set, and have two sram instances both 8 bits wide (or 1 sram instance 16 bits wide). I will use the same qspi module and maybe even the same sram controller module since they both are good. The main changes will be how I structure my code and make the top module logic cleaner and better. I will also probably add uart, and properly support overflow, negatives, etc.</p>
-        </div>
+          </div>
+        </details>
       </article>
     </section>
   </main>
+  <script>
+    function openReportFromHash() {
+      var id = location.hash ? location.hash.slice(1) : '';
+      if (!id || id.indexOf('report-') !== 0) return;
+      var el = document.getElementById(id);
+      if (!el) return;
+      var details = el.querySelector('details.report-details');
+      if (details) details.open = true;
+    }
+    window.addEventListener('hashchange', openReportFromHash);
+    openReportFromHash();
+  </script>
 </body>
 </html>

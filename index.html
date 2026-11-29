@@ -54,7 +54,7 @@
       font-size: 0.9rem;
     }
     .intro { padding: 2rem 0 1.25rem; }
-    .subtitle { color: #404040; margin-top: 0.25rem; margin-bottom: 0; font-style: italic; }
+    .subtitle { color: #404040; margin-top: 0.25rem; margin-bottom: 0; }
     .bio { margin-top: 1rem; max-width: 72ch; }
     .contact-nav { margin-top: 1rem; font-size: 0.9rem; }
     .section-block { padding: 0.5rem 0; }
@@ -212,7 +212,7 @@
         <details class="report-details" open>
           <summary class="report-summary">Write-Up / Report</summary>
           <div class="report-body">
-<p><img src="https://raw.githubusercontent.com/Ace6Rings/workflows/gds/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/docs/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/test/badge.svg" alt="" loading="lazy" /> <img src="https://raw.githubusercontent.com/Ace6Rings/workflows/fpga/badge.svg" alt="" loading="lazy" /></p>
+<p><img src="https://github.com/Ace6Rings/Aceputer/workflows/gds/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/Aceputer/workflows/docs/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/Aceputer/workflows/test/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/Aceputer/workflows/fpga/badge.svg" alt="" loading="lazy" /></p>
 <h3>INTRODUCTION</h3>
 <h5>WHAT IS THIS PROJECT?</h5>
 <p>Aceputer is a simple 8 bit CPU using 16 bit wide instructions. I made this project to further my understanding of how CPUs work and also because I find computers fascinating.</p>
@@ -220,6 +220,10 @@
 <p>This project was initially built in one big module, you can see that in the commits history before the merge on 11/27. Now, it is split into three different modules. One top module with all the actual logic, a QSPI module (didn&#39;t exist before the merge in the main branch), and a SRAM controller module. More details later.</p>
 <p>This is sponsored by Hackclub ASIC (a program that helps teens to manufacture their own chips through TinyTapeout) and made for Stuy CEC (Computer Engineering Club)</p>
 <p>Note: to avoid rambling, the things I will be discussing will be more conceptual rather than saying more specific things about how the code works. I think I did a pretty good job at commenting the code, so just look at that. This also means that the explanations of the cpu, including the tests and explanation of the waveform is simplified for clarity&#39;s sake.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/0e126025-125c-4f87-87eb-575285621acd" alt="gds_render" loading="lazy" />
+  <figcaption>gds_render</figcaption>
+</figure>
 <h3>SPECS</h3>
 <p>This CPU uses a SRAM macro, the <a href="https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724" target="_blank" rel="noopener noreferrer">repository</a> is/will also be linked in the resources tab. It has 256 cells, and each cell is a byte long.</p>
 <p>This CPU features a QSPI module, a custom SRAM controller that is made specifically to the CPU&#39;s architecture, and some speed optimizations such as prefetching instructions.</p>
@@ -318,6 +322,103 @@
   <figcaption>ram_write</figcaption>
 </figure>
 <p>Now that you have some idea how read works, write should also come naturally. req_valid and req_valid are both high on the red line, which initiates a write. On the next edge, sram_addr, sram_din (data in), and sram_wdata_reg are all updated. Notice how the two signals of sram_din is the same as req_wdata_reg? Thats because the data are latched into that register, which is then split apart and updated in two clock cycles. when it is done, it transitions to resp_wait, then idle. The cycle repeats beautifully (imo).</p>
+<h3>FPGA Tests</h3>
+<p>Note: The test file in under FPGATest (its not under test because I don&#39;t want to break anything accidentally)</p>
+<p>To see if my cpu works on a FPGA, we will use some simple test cases (one for each opcode)</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/1094abf8-f0db-4c7c-80ae-54ce54c4b8c2" alt="test1" loading="lazy" />
+  <figcaption>test1</figcaption>
+</figure>
+<p>This test just concatenates two registers. Looks like it works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/dec8144e-40b3-42f3-a8ac-cfd1ebfd216c" alt="test2" loading="lazy" />
+  <figcaption>test2</figcaption>
+</figure>
+<p>This one is 10 + 25. As you can see, it works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/2cd18db1-a858-4835-a914-f7785aaeb1e5" alt="Screenshot 2026-11-28 221342" loading="lazy" />
+  <figcaption>Screenshot 2026-11-28 221342</figcaption>
+</figure>
+<p>40 - 12. It works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/b0f965de-e948-45b9-9a8a-77b3e34e7b51" alt="test4" loading="lazy" />
+  <figcaption>test4</figcaption>
+</figure>
+<p>20 + 6. Works aswell.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/3cd11122-f59f-4d22-bb1b-7c812a3d89db" alt="test5" loading="lazy" />
+  <figcaption>test5</figcaption>
+</figure>
+<p>It stores a value, it appears to work.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/6b3bc263-110d-42e5-951d-25628491efd9" alt="test6" loading="lazy" />
+  <figcaption>test6</figcaption>
+</figure>
+<p>Loads a value, works too.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/54f52f6d-a28a-48cd-b37a-b6fcf6ef787f" alt="test7" loading="lazy" />
+  <figcaption>test7</figcaption>
+</figure>
+<p>Shift left. 5 is 00000101. When shifted left, the value doubles, which is 10 or 00001010.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/04ac79e9-755e-4878-aff2-fc1d0abd0d65" alt="test8" loading="lazy" />
+  <figcaption>test8</figcaption>
+</figure>
+<p>Same here, but divide by two since its shift right.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/fc078bed-5217-405b-b06a-bbd86ba92320" alt="test9" loading="lazy" />
+  <figcaption>test9</figcaption>
+</figure>
+<p>Load immediate. Not much to say here lol.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/8dec1a46-f24d-4f04-8313-69430698519b" alt="test10" loading="lazy" />
+  <figcaption>test10</figcaption>
+</figure>
+<p>XOR. It is a bitwise XOR. The values of each bit must always be different to the one it is compared to. In this case, we have 0xF0 and 0x3C, which ends up to be</p>
+<p>11110000</p>
+<p>00111100</p>
+<p>11001100 which is 0xCC</p>
+<p>Looks like it works!</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/08629349-0fd9-4d5b-9e4d-694183be533d" alt="test11" loading="lazy" />
+  <figcaption>test11</figcaption>
+</figure>
+<p>Move. Nothing much to say here.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/49557a9b-4636-4c84-ae8f-b7149321724f" alt="test12" loading="lazy" />
+  <figcaption>test12</figcaption>
+</figure>
+<p>Comparison. Not much to say here, all it does is to see if two registers are equal.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/a98b1b3c-3f9d-4af8-83af-85c9038b0737" alt="test 13" loading="lazy" />
+  <figcaption>test 13</figcaption>
+</figure>
+<p>And. The values must be the 1.</p>
+<p>11110000</p>
+<p>00111100</p>
+<p>00110000 which is 0x30, which works!</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/427c22f4-b72f-4459-8ac4-50e52f228e15" alt="test14" loading="lazy" />
+  <figcaption>test14</figcaption>
+</figure>
+<p>Jump zero. This skips the LDI 1, 0x99. So this works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/a39572b7-b18f-4ac2-9a71-8b308c6cb654" alt="test15" loading="lazy" />
+  <figcaption>test15</figcaption>
+</figure>
+<p>Jump not zero. This loops 3 + 2 + 1, so it works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/2bf7a748-2e1f-4f59-8861-d56930c9cd69" alt="test16" loading="lazy" />
+  <figcaption>test16</figcaption>
+</figure>
+<p>Halt.</p>
+<p>Seems like everything is good.</p>
+<p>We can do one final test with the Fibonacci sequence. Here is a simple little test.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/35d3acc6-2475-4d6c-bd81-68ab74900568" alt="fibo" loading="lazy" />
+  <figcaption>fibo</figcaption>
+</figure>
+<p>Looks like it works. If you don&#39;t know what this means, search up what the Fibonacci sequence is.</p>
 <h3>Conclusion</h3>
 <p>For the next cpu, I will make it have a 16 bit datapath with a 32 bit wide instruction set, and have two sram instances both 8 bits wide (or 1 sram instance 16 bits wide). I will use the same qspi module and maybe even the same sram controller module since they both are good. The main changes will be how I structure my code and make the top module logic cleaner and better. I will also probably add uart, and properly support overflow, negatives, etc.</p>
           </div>

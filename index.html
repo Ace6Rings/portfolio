@@ -163,7 +163,7 @@
       <hr />
 
       <section id="index" class="section-block">
-        <h2>Project Index (1)</h2>
+        <h2>Project Index (2)</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -176,6 +176,11 @@
             <tbody>
             <tr>
               <td class="mono">2026</td>
+              <td><a href="#proj-aceputerv2">AceputerV2</a></td>
+              <td>16 bit cpu 32 bit wide ISA with CORDIC Accelerator.</td>
+            </tr>
+            <tr>
+              <td class="mono">2026</td>
               <td><a href="#proj-aceputer">Aceputer</a></td>
               <td>8 bit computer for CEC</td>
             </tr>
@@ -186,6 +191,13 @@
       <hr />
       <section id="projects" class="section-block">
         <h2>Engineering Projects</h2>
+      <article id="proj-aceputerv2" class="project-item">
+        <h3>AceputerV2</h3>
+        <p class="meta">2026</p>
+        <p>16 bit cpu 32 bit wide ISA with CORDIC Accelerator.</p>
+        <p class="links"><a href="#report-proj-aceputerv2" class="report-cta">Read Full Write-Up / Report &rarr;</a> &middot; <a href="https://github.com/Ace6Rings/AceputerV2" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
+      </article>
+      <hr class="light" />
       <article id="proj-aceputer" class="project-item">
         <h3>Aceputer</h3>
         <p class="meta">2026</p>
@@ -198,6 +210,168 @@
     </div>
 
     <section id="reports" hidden>
+      <article id="report-proj-aceputerv2" class="report-entry">
+        <div class="report-topbar">
+          <a href="#index">&larr; Back to Project Index</a>
+        </div>
+        <header class="report-header">
+          <h1>AceputerV2</h1>
+          <p class="meta">2026</p>
+          <p>16 bit cpu 32 bit wide ISA with CORDIC Accelerator.</p>
+          <p class="links"><a href="https://github.com/Ace6Rings/AceputerV2" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
+        </header>
+        <hr />
+        <details class="report-details" open>
+          <summary class="report-summary">Write-Up / Report</summary>
+          <div class="report-body">
+<p><img src="https://github.com/Ace6Rings/AceputerV2/workflows/gds/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/AceputerV2/workflows/docs/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/AceputerV2/workflows/test/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/AceputerV2/workflows/fpga/badge.svg" alt="" loading="lazy" /></p>
+<h3>INTRODUCTION</h3>
+<h5>WHAT IS THIS PROJECT?</h5>
+<p>AceputerV2 is a direct upgrade from AceputerV1. It features a 32 bit wide ISA, and specifically built to include accelerators like a CORDIC accelerator. Overall, the code quality is higher and split into more modules, which can be used in future cpus.</p>
+<p>Essentially, this CPU will be the foundation of more specialized projects that I may do in verilog.</p>
+<h3>SPECS</h3>
+<p>This CPU uses a SRAM macro, the <a href="https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724" target="_blank" rel="noopener noreferrer">repository</a> is/will also be linked in the resources tab.</p>
+<p>It has 256 cells, and each cell is a byte long.</p>
+<p>This CPU has a 32 bit wide instruction and 16 bit datapath. This CPU focuses on modularity (unlike v1) and is generally an improvement in every respect compared to v1.</p>
+<h5>Features</h5>
+<p>CORDIC Accelerator capable of performing trig functions, multiplication, and division in 16 cycles, and polar conversion in 32 cycles.</p>
+<p>QSPI programming</p>
+<p>16 general purpose registers</p>
+<p>1KB of RAM</p>
+<h4>Instruction Format (32-bit)</h4>
+<p><code>[31:30]</code> <strong>OPCODE</strong> | <code>[29:26]</code> <strong>SUB_OPCODE</strong> | <code>[25:22]</code> <strong>RD / COND</strong> | <code>[21:18]</code> <strong>RS1</strong> | <code>[17:14]</code> <strong>RS2</strong> | <code>[13:0]</code> <strong>IMM14</strong></p>
+<ul>
+  <li><strong>Register File:</strong> 16 &times; 16-bit registers (<code>R0</code>&ndash;<code>R15</code>), where <code>R0</code> is hardwired to <code>0</code> (read-only).</li>
+  <li><strong>Immediate Extension:</strong> <code>imm16 = {2&#39;b00, instruction[13:0]}</code> (14-bit unsigned, zero-extended to 16 bits).</li>
+  <li><strong>Flags (<code>{V, C, N, Z}</code>):</strong> Updated by <code>OP_ALU</code> (<code>2&#39;b01</code>) and <code>OP_ALUI</code> (<code>2&#39;b10</code>) instructions.</li>
+</ul>
+<h4>OPCODES</h4>
+<h5>Control / Memory / I/O (<code>OPCODE [31:30] = 2&#39;b00</code>)</h5>
+<div class="table-wrap"><table>
+  <thead><tr><th>Instruction</th><th>OPCODE</th><th>SUB</th><th>RD/COND</th><th>RS1</th><th>RS2</th><th>DATA / ADDRESS / NOTES</th></tr></thead>
+  <tbody>
+    <tr><td>NOP</td><td><code>2&#39;b00</code></td><td><code>4&#39;h0</code></td><td>NONE</td><td>NONE</td><td>NONE</td><td>No operation</td></tr>
+    <tr><td>LDI</td><td><code>2&#39;b00</code></td><td><code>4&#39;h1</code></td><td><code>[25:22]</code></td><td>NONE</td><td>NONE</td><td><code>[13:0]</code> (<code>R[rd] = imm16</code>)</td></tr>
+    <tr><td>LOAD</td><td><code>2&#39;b00</code></td><td><code>4&#39;h2</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td>NONE</td><td><code>[13:0]</code> (<code>R[rd] = SRAM16[R[rs1]+imm14]</code>)</td></tr>
+    <tr><td>STORE</td><td><code>2&#39;b00</code></td><td><code>4&#39;h3</code></td><td>NONE</td><td><code>[21:18]</code></td><td><code>[17:14]</code></td><td><code>[13:0]</code> (<code>SRAM16[R[rs1]+imm14] = R[rs2]</code>)</td></tr>
+    <tr><td>BRANCH</td><td><code>2&#39;b00</code></td><td><code>4&#39;h4</code></td><td><code>[25:22]</code> (COND)</td><td>NONE</td><td>NONE</td><td><code>[13:0]</code> (14-bit absolute target PC)</td></tr>
+    <tr><td>JAL</td><td><code>2&#39;b00</code></td><td><code>4&#39;h5</code></td><td><code>[25:22]</code></td><td>NONE</td><td>NONE</td><td><code>[13:0]</code> (<code>R[rd]=PC+1; PC=PC+imm16</code>)</td></tr>
+    <tr><td>JALR</td><td><code>2&#39;b00</code></td><td><code>4&#39;h6</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td>NONE</td><td><code>[13:0]</code> (<code>R[rd]=PC+1; PC=R[rs1]+imm16</code>)</td></tr>
+    <tr><td>HALT</td><td><code>2&#39;b00</code></td><td><code>4&#39;h7</code></td><td>NONE</td><td>NONE</td><td>NONE</td><td>Halt CPU</td></tr>
+    <tr><td>OUT</td><td><code>2&#39;b00</code></td><td><code>4&#39;h8</code></td><td>NONE</td><td><code>[21:18]</code></td><td><code>[17:14]</code></td><td>QSPI TX <code>{R[rs2], R[rs1]}</code> (32-bit)</td></tr>
+    <tr><td>MOV</td><td><code>2&#39;b00</code></td><td><code>4&#39;h9</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td>NONE</td><td>NONE (<code>R[rd] = R[rs1]</code>)</td></tr>
+  </tbody>
+</table></div>
+<h5>ALU (<code>OPCODE [31:30] = 2&#39;b01</code>) &amp; ALUI (<code>OPCODE [31:30] = 2&#39;b10</code>)</h5>
+<ul>
+  <li><strong><code>OP_ALU</code> (<code>2&#39;b01</code>):</strong> <code>val2 = R[rs2]</code> (<code>[17:14]</code>), <code>IMM = NONE</code></li>
+  <li><strong><code>OP_ALUI</code> (<code>2&#39;b10</code>):</strong> <code>val2 = {2&#39;b00, imm14}</code> (<code>[13:0]</code>), <code>RS2 = NONE</code></li>
+</ul>
+<div class="table-wrap"><table>
+  <thead><tr><th>Instruction</th><th>SUB</th><th>RD</th><th>RS1</th><th>Operand B (<code>OP_ALU</code> / <code>OP_ALUI</code>)</th><th>Operation (<code>val1 = R[rs1]</code>)</th></tr></thead>
+  <tbody>
+    <tr><td>ADD</td><td><code>4&#39;h0</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 + val2</code></td></tr>
+    <tr><td>ADC</td><td><code>4&#39;h1</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 + val2 + C</code></td></tr>
+    <tr><td>SUB</td><td><code>4&#39;h2</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 - val2</code></td></tr>
+    <tr><td>CMP</td><td><code>4&#39;h3</code></td><td>NONE</td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td>Flags only (<code>val1 - val2</code>)</td></tr>
+    <tr><td>AND</td><td><code>4&#39;h4</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 &amp; val2</code></td></tr>
+    <tr><td>OR</td><td><code>4&#39;h5</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 | val2</code></td></tr>
+    <tr><td>XOR</td><td><code>4&#39;h6</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 ^ val2</code></td></tr>
+    <tr><td>NOT</td><td><code>4&#39;h7</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td>NONE</td><td><code>R[rd] = ~val1</code></td></tr>
+    <tr><td>SHL</td><td><code>4&#39;h8</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 &lt;&lt; val2</code></td></tr>
+    <tr><td>SHR</td><td><code>4&#39;h9</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 &gt;&gt; val2</code></td></tr>
+    <tr><td>ASR</td><td><code>4&#39;hA</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = $signed(val1) &gt;&gt;&gt; val2</code></td></tr>
+  </tbody>
+</table></div>
+<p>Note: <code>OPCODE = 2&#39;b11</code> is reserved for <code>OP_ACCEL</code></p>
+<h5>Branch Condition Codes (<code>COND [25:22]</code> for <code>BRANCH</code>)</h5>
+<div class="table-wrap"><table>
+  <thead><tr><th>Code</th><th>Mnemonic</th><th>Condition</th><th>Code</th><th>Mnemonic</th><th>Condition</th></tr></thead>
+  <tbody>
+    <tr><td><code>4&#39;h0</code></td><td>EQ</td><td><code>Z == 1</code></td><td><code>4&#39;h8</code></td><td>HI</td><td><code>C == 1 &amp;&amp; Z == 0</code></td></tr>
+    <tr><td><code>4&#39;h1</code></td><td>NE</td><td><code>Z == 0</code></td><td><code>4&#39;h9</code></td><td>LS</td><td><code>C == 0 || Z == 1</code></td></tr>
+    <tr><td><code>4&#39;h2</code></td><td>CS</td><td><code>C == 1</code></td><td><code>4&#39;hA</code></td><td>LT</td><td><code>(N ^ V) == 1</code></td></tr>
+    <tr><td><code>4&#39;h3</code></td><td>CC</td><td><code>C == 0</code></td><td><code>4&#39;hB</code></td><td>GE</td><td><code>(N ^ V) == 0</code></td></tr>
+    <tr><td><code>4&#39;h4</code></td><td>MI</td><td><code>N == 1</code></td><td><code>4&#39;hC</code></td><td>GT</td><td><code>Z == 0 &amp;&amp; (N ^ V) == 0</code></td></tr>
+    <tr><td><code>4&#39;h5</code></td><td>PL</td><td><code>N == 0</code></td><td><code>4&#39;hD</code></td><td>LE</td><td><code>Z == 1 || (N ^ V) == 1</code></td></tr>
+    <tr><td><code>4&#39;h6</code></td><td>VS</td><td><code>V == 1</code></td><td><code>4&#39;hE</code></td><td>AL</td><td>Always</td></tr>
+    <tr><td><code>4&#39;h7</code></td><td>VC</td><td><code>V == 0</code></td><td></td><td></td><td></td></tr>
+  </tbody>
+</table></div>
+<p>You may notice that there is a clear difference between V1 and V2. In V2, the opcodes are really 6 bits long. The first 2 bits are &quot;catagory bits&quot; which is just there for organization purposes. The subsequent 4 bits is the subopcode, which tells either the alu or the core to do stuff. You can see what it exactly does from the md thingy above.</p>
+<h3>Modules</h3>
+<h4>Top Module</h4>
+<p>The top module is &quot;project.v&quot; under the source folder.</p>
+<p>There isn&#39;t much to say about the top module. It connects all its submodules together, and also handles the programming.</p>
+<h4>Core16</h4>
+<p>This module is responsible for state transitioning for the entire cpu (mostly).</p>
+<p>The instruction is decoded in the control unit, and basic operations are done in &quot;alu.v&quot;</p>
+<p>All operations in the CPU are done by flags. The control unit raises flags, and all modules (that does computation) uses those flags to perform operations. This means that it is independent of the instruction itself, which helps with modularization.</p>
+<h5>Control Unit</h5>
+<p>This is where the instruction is decoded. Everything is combinational, so there are no states.</p>
+<h5>ALU</h5>
+<p>Basic operations (like add, subtract, etc.) are done here, and it is also controlled by flags. It is important to note that the ALU will always compute some value, it is up to Core16 to decide if it wants those values.</p>
+<h5>Cordic Accelerator</h5>
+<p>This is where more advanced operations are done. Likewise, it is also controlled by flags from the control unit. Currently, it only supports linear and circular modes. Hyperbolic mode will be added later in the interest of time (I needed to meet a deadline)</p>
+<h4>QSPI</h4>
+<p>This is where the CPU inputs and outputs stuff. There is nothing else to say here.</p>
+<h4>SRAM Wrapper</h4>
+<p>This is where it combines all four sram instances into one module, and it is responsible to concatenate its outputs for both reading the instructions and also store/load program values.</p>
+<h3>Waveforms</h3>
+<p>Some cool waveforms to look at</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/b6d93a97-0ad6-43bd-9fee-60b3a6887f5c" alt="Screenshot 2026-12-11 232954" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 232954</figcaption>
+</figure>
+<p>This shows that QSPI is working.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/19ac6e92-af9d-4ec6-b370-85ddced154bc" alt="Screenshot 2026-12-11 233056" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 233056</figcaption>
+</figure>
+<p>Some alu operations.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/9f50f1c0-7925-46f9-bb4c-4dfbd2842aac" alt="Screenshot 2026-12-11 233346" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 233346</figcaption>
+</figure>
+<p>The cordic accelerator working. You can see that en is on for 1 cycle, it waits for 16 cycles, then out is held high and theres an output.</p>
+<h3>Test</h3>
+<p>Like v1, there is a big helper code thingy. I derived some of the code from there and added stuff that is relevant to this cpu.</p>
+<h5>Storing and outputting</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/5d1100fd-1724-4479-9926-25fec22e803b" alt="Screenshot 2026-12-11 230401" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230401</figcaption>
+</figure>
+<h5>Branching</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/70787ee9-dee7-4ed5-a76a-8908845091e5" alt="Screenshot 2026-12-11 230411" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230411</figcaption>
+</figure>
+<h5>Memory testing</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/577dfa10-abbe-4023-83da-e7fa59f696de" alt="Screenshot 2026-12-11 230423" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230423</figcaption>
+</figure>
+<p>The entire code is too big to show since the repl window is very small. But the test cases do work.</p>
+<h5>Cordic (trig)</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/9c6d83aa-1915-43dd-84aa-8c30e523782b" alt="Screenshot 2026-12-11 230436" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230436</figcaption>
+</figure>
+<h5>Cordic (linear)</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/851f9c24-86df-477b-9f84-22182cbbd798" alt="Screenshot 2026-12-11 230445" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230445</figcaption>
+</figure>
+<p>Same thing as memory testing, but it does work correctly.</p>
+<h3>Future developments</h3>
+<p>Optimize silicon space</p>
+<p>Add hyperbolic capabilities to the Cordic Accelerator</p>
+<p>Maybe add a gpu?</p>
+          </div>
+        </details>
+        <hr />
+        <p class="back-link"><a href="#index">&larr; Back to Project Index</a></p>
+      </article>
       <article id="report-proj-aceputer" class="report-entry">
         <div class="report-topbar">
           <a href="#index">&larr; Back to Project Index</a>
@@ -341,7 +515,7 @@
 </figure>
 <p>40 - 12. It works.</p>
 <figure>
-  <img src="https://github.com/user-attachments/assets/b0f965de-e948-45b9-9a8a-77b3e34e7b51" alt="test4" loading="lazy" />
+  <img src="https://github.com/user-attachments/assets/b0f965de-45b9-45b9-9a8a-77b3e34e7b51" alt="test4" loading="lazy" />
   <figcaption>test4</figcaption>
 </figure>
 <p>20 + 6. Works aswell.</p>

@@ -35,3 +35,10 @@
 .sheet-name{font-weight:600}
 .filename,.net{fill:var(--file)}
 .hide-frame .frame,.hide-wires :is(.wire,.junction),.hide-labels :is(.note,.net,.filename),.hide-pins :is(.pin-name,.pin),.hide-parts .part{display:none}
+
+.leader{display:none}
+#drawing:not(.hide-pins) .compact-pins .leader{display:inline}
+.compact-pins .pin-name{
+ font:var(--pin-size) Arial,sans-serif;dominant-baseline:central;
+ transform:translate(var(--dx),var(--dy)) scaleX(.78);
+}

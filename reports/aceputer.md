@@ -10,21 +10,16 @@
 
 #### WHAT IS THIS PROJECT?
 
-Aceputer is a simple 8 bit CPU using 16 bit wide instructions. I made this project to further my understanding of how CPUs work and also because I find computers fascinating.
-
-This is my first project written in verilog and also my first cpu. I also have limited coding experience, so there's that too.
-
-This project was initially built in one big module, you can see that in the commits history before the merge on 11/27. Now, it is split into three different modules. One top module with all the actual logic, a QSPI module (didn't exist before the merge in the main branch), and a SRAM controller module. More details later.
+A simple 8 bit CPU with a 16 bit wide ISA capable of simple math and programs.
 
 This is sponsored by Hackclub ASIC (a program that helps teens to manufacture their own chips through TinyTapeout) and made for Stuy CEC (Computer Engineering Club)
-
-Note: to avoid rambling, the things I will be discussing will be more conceptual rather than saying more specific things about how the code works. I think I did a pretty good job at commenting the code, so just look at that. This also means that the explanations of the cpu, including the tests and explanation of the waveform is simplified for clarity's sake.
 
 ![gds_render](https://github.com/user-attachments/assets/0e126025-125c-4f87-87eb-575285621acd)
 
 ## SPECS
 
-This CPU uses a SRAM macro, the [repository](https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724) is/will also be linked in the resources tab. It has 256 cells, and each cell is a byte long.
+This CPU uses a SRAM macro, the [repository](https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724) is/will also be linked in the resources tab.
+It has 256 cells, and each cell is a byte long.
 
 This CPU features a QSPI module, a custom SRAM controller that is made specifically to the CPU's architecture, and some speed optimizations such as prefetching instructions.
 
@@ -55,7 +50,7 @@ ADD also have a carry option, which is enabled by the least significant bit of t
 
 This CPU does not have a full sign, carry, zero, etc flags because I didn't have enough time to implement it.
 
-Lastly, there is one specialish features in this CPU, prefetching. To optimize the speed of the CPU, I put in two instruction registers, both 16 bits wide. Instruction_reg[0] is the instruction that the CPU actually executes, and instruction_reg[1] is the next instruction. Instruction_reg[1] updates while the cpu is executing the current instruction so that when it completes, the next instruction is already ready to be moved into instruction_reg[0] to be executed. There are some limitations, such as it still being pretty slow and that it cannot prefetch while the current instruction does anything with the RAM (since the instructions and the general memory pool comes from the same place)
+Lastly, to optimize the speed of the CPU, I put in two instruction registers, both 16 bits wide. Instruction_reg[0] is the instruction that the CPU actually executes, and instruction_reg[1] is the next instruction. Instruction_reg[1] updates while the cpu is executing the current instruction so that when it completes, the next instruction is already ready to be moved into instruction_reg[0] to be executed. There are some limitations, such as it still being pretty slow and that it cannot prefetch while the current instruction does anything with the RAM (since the instructions and the general memory pool comes from the same place)
 
 ## Modules
 
@@ -101,7 +96,8 @@ IDLE: does nothing
 
 RESP_WAIT: Once the sram have the data, it waits for the cpu to take that value before returning to IDLE.
 
-The states might seem to be simple (or at least its description is). But that is because the real things are done by the req_type, or request type. The CPU always send a 2 bit wide signal that tells the SRAM Controller what kind of request it is.
+The states might seem to be simple (or at least its description is). But that is because the real things are done by the req_type, or request type.
+The CPU always send a 2 bit wide signal that tells the SRAM Controller what kind of request it is.
 
 READ_BYTE
 
@@ -145,7 +141,8 @@ Like MOSI, this is also pretty straight forward. req_out is pulled high when the
 
 State 100 means output, while state 001 means execute.
 
-This test isn't so much more different than the last one. This time, the cpu have two consecutive output instructions. Notice that MISO sends two signals each time after every output state, and qspi_dat_sent is pulled high at the end. The PC doesn't increment by one because it is jumping.
+This test isn't so much more different than the last one. This time, the cpu have two consecutive output instructions. Notice that MISO sends two signals each time after every output state, and qspi_dat_sent is pulled high at the end.
+The PC doesn't increment by one because it is jumping.
 
 ### RAM
 
@@ -153,9 +150,11 @@ This test isn't so much more different than the last one. This time, the cpu hav
 
 ![ram_read](https://github.com/user-attachments/assets/856e0eb0-18ae-48e9-a523-f9d31bac850d)
 
-The image might look overwhelming, but it isn't so bad. Lets start at the very beginning (left of the red line). The state is 100, which is IDLE. Remember that the IDLE state handles most of the state transitions, requests data for the first byte, and switches the state to the relevant one. Here, we are looking at reading ram.
+The image might look overwhelming, but it isn't so bad.
+Lets start at the very beginning (left of the red line). The state is 100, which is IDLE. Remember that the IDLE state handles most of the state transitions, requests data for the first byte, and switches the state to the relevant one. Here, we are looking at reading ram.
 
-Notice that the states follow a common pattern: It starts at IDLE, then READ_WAIT, then READ_CAPTTURE, then RESP_WAIT, then it goes back to IDLE. Note: currently, for reading, resp_wait actually doesn't do much because it auto acknowledges in the top module. It is just there ig.
+Notice that the states follow a common pattern: It starts at IDLE, then READ_WAIT, then READ_CAPTTURE, then RESP_WAIT, then it goes back to IDLE.
+Note: currently, for reading, resp_wait actually doesn't do much because it auto acknowledges in the top module. It is just there ig.
 
 Notice how sram_out combines the two signals of sram_dout, and on the same edge, out_rdy is pulled high. This is done again and again!
 
@@ -173,27 +172,27 @@ To see if my cpu works on a FPGA, we will use some simple test cases (one for ea
 
 ![test1](https://github.com/user-attachments/assets/1094abf8-f0db-4c7c-80ae-54ce54c4b8c2)
 
-This test just concatenates two registers. Looks like it works.
+This test just concatenates two registers.
 
 ![test2](https://github.com/user-attachments/assets/dec8144e-40b3-42f3-a8ac-cfd1ebfd216c)
 
-This one is 10 + 25. As you can see, it works.
+This one is 10 + 25.
 
 ![Screenshot 2026-11-28 221342](https://github.com/user-attachments/assets/2cd18db1-a858-4835-a914-f7785aaeb1e5)
 
 40 - 12. It works.
 
-![test4](https://github.com/user-attachments/assets/b0f965de-45b9-45b9-9a8a-77b3e34e7b51)
+![test4](https://github.com/user-attachments/assets/b0f965de-e948-45b9-9a8a-77b3e34e7b51)
 
 20 + 6. Works aswell.
 
 ![test5](https://github.com/user-attachments/assets/3cd11122-f59f-4d22-bb1b-7c812a3d89db)
 
-It stores a value, it appears to work.
+It stores a value
 
 ![test6](https://github.com/user-attachments/assets/6b3bc263-110d-42e5-951d-25628491efd9)
 
-Loads a value, works too.
+Loads a value
 
 ![test7](https://github.com/user-attachments/assets/54f52f6d-a28a-48cd-b37a-b6fcf6ef787f)
 
@@ -205,7 +204,7 @@ Same here, but divide by two since its shift right.
 
 ![test9](https://github.com/user-attachments/assets/fc078bed-5217-405b-b06a-bbd86ba92320)
 
-Load immediate. Not much to say here lol.
+Load immediate.
 
 ![test10](https://github.com/user-attachments/assets/8dec1a46-f24d-4f04-8313-69430698519b)
 
@@ -217,11 +216,11 @@ XOR. It is a bitwise XOR. The values of each bit must always be different to the
 
 11001100 which is 0xCC
 
-Looks like it works!
+Looks like it works.
 
 ![test11](https://github.com/user-attachments/assets/08629349-0fd9-4d5b-9e4d-694183be533d)
 
-Move. Nothing much to say here.
+Move.
 
 ![test12](https://github.com/user-attachments/assets/49557a9b-4636-4c84-ae8f-b7149321724f)
 
@@ -229,13 +228,13 @@ Comparison. Not much to say here, all it does is to see if two registers are equ
 
 ![test 13](https://github.com/user-attachments/assets/a98b1b3c-3f9d-4af8-83af-85c9038b0737)
 
-And. The values must be the 1.
+And.
 
 11110000
 
 00111100
 
-00110000 which is 0x30, which works!
+00110000 which is 0x30, which works.
 
 ![test14](https://github.com/user-attachments/assets/427c22f4-b72f-4459-8ac4-50e52f228e15)
 

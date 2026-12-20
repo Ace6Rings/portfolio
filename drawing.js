@@ -30,13 +30,18 @@ function schematic(current, sheets) {
       line('M90 90v30M76 92h28L90 118Z M76 118h28 M106 105l14 14-8-2m8 2-2-8 M112 96l14 14-8-2m8 2-2-8','part')+
       label(66,98,'D'+num,'note','end')+label(66,120,'LED','note','end'));
   }
-  function pin(y,name,out) {
+  function pin(y,name,out,index,count) {
+    // Spread dense labels inside the sheet while keeping their wire anchors fixed.
+    const dy=count===5?16+index*47-y:count===3?28+index*80-y:0;
+    const sign=out?-1:1;
     return at(out?300:0,y,line(out?'M0 0l-10-10h-10v20h10z':'M0 -10h10L20 0 10 10H0Z','pin') +
-      label(out?-27:27,6,name,'pin-name',out?'end':'start'));
+      (dy?line(`M${20*sign} 0L${36*sign} ${dy}`,'pin leader'):'')+
+      `<text class="pin-name" x="${27*sign}" y="6" text-anchor="${out?'end':'start'}"
+        style="--dx:${13*sign}px;--dy:${dy-6}px">${escapeText(name)}</text>`);
   }
   function symbol(s,x,y,inputs,outputs) {
-    const pins = [inputs,outputs].map((list,side) => list.map(([offset,name]) =>
-      pin(offset,name,side)).join('')).join('');
+    const pins = [inputs,outputs].map((list,side) => list.map(([offset,name],i) =>
+      pin(offset,name,side,i,list.length)).join('')).join('');
     const size = Math.min(29,440/s.title.length);
     const title = size>=20 ? s.title : s.title.slice(0,20)+'…';
     const file = s.file.length>29 ? s.file.slice(0,18)+'…kicad_sch' : s.file;

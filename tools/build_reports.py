@@ -30,5 +30,11 @@ if __name__ == "__main__":
     result += "const projects = " + json.dumps(projects, ensure_ascii=False, indent=2) + ";\n"
     readme = md.render((ROOT / "README.md").read_text(encoding="utf-8-sig"))
     result += "const readmeHtml = " + json.dumps(readme, ensure_ascii=False) + ";\n"
+    about_dir = ROOT / "about"
+    project_about = {
+        p.stem: md.render(p.read_text(encoding="utf-8-sig"))
+        for p in sorted(about_dir.glob("*.md"))
+    } if about_dir.is_dir() else {}
+    result += "const projectAbout = " + json.dumps(project_about, ensure_ascii=False, indent=2) + ";\n"
     (ROOT / "reports.js").write_text(result, encoding="utf-8")
     print("Built " + ", ".join(p["title"] for p in projects))

@@ -1,7 +1,7 @@
 const paper=$('#paper'),drawing=$('#drawing'),reading=$('#reader');
 let narrow=false;
 let sheets=[], allFiles=[], current, diagram, view, board, project;
-let editor, cursor, pickup;
+let editor, cursor, pickup, pointer;
 let mode='select',scale=1,tx=0,ty=0,fit=1,startPoint;
 let treeOpen=!narrow;
 const isDiagram=()=>view==='editor'&&!drawing.hidden;
@@ -39,7 +39,7 @@ function menus(){
  if(view==='pcb')groups.View.shift();
  if(view==='manager')groups.File.shift();
  groups.File.push(view==='manager'?'leave':'close');
- if(!current?.html&&view==='editor')groups.File.splice(2,1);
+ if(!current?.isReport&&view==='editor')groups.File.splice(2,1);
  $('#menus').innerHTML=tools('sidebar')+Object.entries({...groups,Preferences:['theme'],Help:['help']}).map(([name,items])=>
   `<details><summary>${name}</summary><div>${items.map(id=>
    `<button data-cmd="${id}">${commandIcon(id)}${commands[id][1]}</button>`).join('')}</div></details>`).join('');
@@ -55,6 +55,11 @@ $('#filters .checks').onchange=e=>{
  const key=e.target.value;
  for(const item of document.querySelectorAll('.checks input:not([value=all])')){
   if(key==='all'||key===item.value)visible[item.value]=e.target.checked;
+ }
+ if(!visible.wires&&(key==='all'||key==='wires')){
+   editor?.cancel();
+   pickup=null;
+   if(mode==='wire')mode=paper.dataset.tool='select';
  }
  if((key==='frame'||key==='all')&&scale===1)resetView();
  sync();
@@ -77,9 +82,9 @@ function openProject(p){
  const heading=p.title;
  sheets=[
    {id:root,title:heading,file:heading+'.kicad_sch'},
-   {id:pathFor('about'),title:'About Me',file:'about_me.kicad_sch',parent:root},
-   {id:report,title:heading+' report',html:p.html,file:p.id+'.md',parent:root},
-   {id:pathFor('resume'),title:'Resume',file:'resume.kicad_sch',parent:root}
+   {id:pathFor('about'),title:'About Me',heading:heading+' — About Me',html:typeof projectAbout!=='undefined'?projectAbout[p.id]:'',file:'about_me.kicad_sch',parent:root},
+   {id:report,title:heading+' report',html:p.html,isReport:true,file:p.id+'.md',parent:root},
+   {id:pathFor('resume'),title:'Resume',heading:heading+' — Resume',file:'resume.kicad_sch',parent:root}
  ].map((s,n)=>({...s,page:n+1}));
  allFiles=[
   [root,'icon_eeschema_24',heading+'.kicad_sch'],
@@ -153,11 +158,11 @@ function showPage(target){
  mode='select';
  paper.dataset.tool=mode;
  editor?.cancel();
- pickup=cursor=null;
+ pointer=pickup=cursor=null;
  drawing.hidden=view!=='editor'||current!==sheets[0];
  reading.hidden=view!=='editor'||!drawing.hidden;
  reading.classList.toggle('placeholder',!current.html);
- $('#report h1').textContent=project.title;
+ $('#report h1').textContent=current.heading||project.title;
  $('#inspect').hidden=!board;
  $('#inspect').href='#'+pathFor('pcb');
  $('#copy').innerHTML=current.html||'<p>Under construction</p>';
@@ -173,6 +178,9 @@ function paint() {
   }
   const factor=scale*fit;
   paper.setAttribute('viewBox',[-tx/factor,-ty/factor,drawing.clientWidth/factor,drawing.clientHeight/factor].join(' '));
+  paper.classList.toggle('compact-pins',factor<.46);
+  paper.style.setProperty('--pin-size',Math.min(52,Math.max(19,10.5/factor))+'px');
+  if(pointer)updateCursor(pointer);
   let step=10*factor;
   while(step<6) step*=2;
   drawing.style.backgroundSize=step+'px '+step+'px';
@@ -219,7 +227,7 @@ function run(id){
  }
  if(id==='copy')navigator.clipboard.writeText(parent.location.href).then(()=>$('#message').textContent='Page link copied').catch(()=>$('#message').textContent=parent.location.href);
  if(id==='source')$('.github').click();
- if(id==='download'&&current.html){
+ if(id==='download'&&current.isReport){
    const a=document.createElement('a');
    a.href='reports/'+project.id+'.md';
    a.download=project.id+'.md';
@@ -233,7 +241,9 @@ function run(id){
  }
  if(id in visible)visible[id]=!visible[id];
  if(id==='frame'&&scale===1)resetView();
+ if(id==='delete'&&!visible.wires)return;
  if(['undo','redo','delete'].includes(id)){
+   visible.wires=true;
    editor?.edit(id);
    id='select';
  }
@@ -286,7 +296,7 @@ document.addEventListener('click',e=>{
  if(narrow&&treeOpen&&!cmd&&(!e.target.closest('#side')||e.target.closest('a'))){treeOpen=false;sync()}
 });
 document.addEventListener('keydown',e=>{
- if(e.defaultPrevented||$('dialog[open]')||e.altKey)return;
+ if(!parent.pcShell.isActive(window)||e.defaultPrevented||$('dialog[open]')||e.altKey)return;
  if(e.key==='Escape'&&$('#menus details[open]'))return closeMenus();
  const key=e.key.toLowerCase();
  if(isDiagram()&&editor){
@@ -364,10 +374,8 @@ paper.addEventListener('wheel',e=>{
 paper.onpointerdown=e=>{
   if(e.button>1) return;
   if(pickup&&!e.button){
-    editor.drop();
-    pickup=null;
+    finishDrag();
     moved=true;
-    sync();
     return;
   }
   const p=local(e);
@@ -384,14 +392,19 @@ paper.onpointerdown=e=>{
   // Capture on the original element so a stationary click still follows the sheet link.
   e.target.setPointerCapture(e.pointerId);
 };
-paper.onpointermove=e=>{
-  const p=local(e), w=world(p);
+function updateCursor(event){
+  const p=local(event), w=world(p);
   $('#coords').textContent='X '+(w.x*297.0022/diagram.width).toFixed(2)+'   Y '+(w.y*297.0022/diagram.width).toFixed(2);
   if(visible.cross){drawing.style.setProperty('--x',p.x+'px');drawing.style.setProperty('--y',p.y+'px');}
   cursor=w;
-  if(pickup)return editor.move(w.x-pickup.x,w.y-pickup.y);
   if(mode==='wire')editor.hover(w);
   if(startPoint) measure(w);
+  return p;
+}
+paper.onpointermove=e=>{
+  pointer={clientX:e.clientX,clientY:e.clientY};
+  const p=updateCursor(pointer);
+  if(pickup)return editor.move(cursor.x-pickup.x,cursor.y-pickup.y);
   const prev=points.get(e.pointerId);
   if(!prev) return;
   if(!moved && distance(origin,p)<4) return;
@@ -407,10 +420,16 @@ paper.onpointermove=e=>{
     zoomBy(distance(p,other)/Math.max(1,distance(prev,other)),other.x,other.y);
   }
 };
-paper.onpointerleave=()=>cursor=null;
+function finishDrag(){
+  const placed=editor.drop();
+  pickup=null;
+  sync();
+  if(placed===false)$('#message').textContent='Move cancelled to keep separate wires from connecting';
+}
+paper.onpointerleave=()=>pointer=cursor=null;
 paper.onpointerup=e=>{
   points.delete(e.pointerId);
-  if(!pickup&&editor.dragging)editor.drop();
+  if(!pickup&&editor.dragging)finishDrag();
 };
 paper.onpointercancel=e=>{
   points.delete(e.pointerId);

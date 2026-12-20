@@ -127,6 +127,20 @@ function wireEditor(sheet,paper) {
     }
     cancel();
   }
+  // Split segments already share endpoints at every junction. Label each
+  // connected group before dragging so new bends cannot silently join nets.
+  function netLabels(lines){
+    const parents=new Map();
+    function root(k){
+      while(parents.has(k))k=parents.get(k);
+      return k;
+    }
+    for(const [a,b] of lines){
+      const u=root(key(a)),v=root(key(b));
+      if(u!==v)parents.set(u,v);
+    }
+    return p=>root(key(p));
+  }
   function begin(i,detach=false){
     selected=-1;
     const anchors=detach?[]:pins(i);
@@ -145,7 +159,8 @@ function wireEditor(sheet,paper) {
       if(trunk.length&&trunk.every(p=>horizontal?p.x===b.x:p.y===b.y))
         bends.set(key(b),{horizontal,trunk});
     }
-    drag={i,before:snapshot(),anchors,bends};
+    const net=netLabels(lines);
+    drag={i,before:snapshot(),anchors,bends,net,pinNets:allPins().map(net),detach};
   }
   function move(dx,dy){
     if(!drag)return;
@@ -165,29 +180,53 @@ function wireEditor(sheet,paper) {
       }
       return {...p,[axis]:value};
     }
-    lines=before.lines.flatMap(([a,b])=>{
+    const occupied={x:new Set(),y:new Set()};
+    for(const [a,b] of before.lines){
+      const axis=a.x===b.x?'x':'y';
+      occupied[axis].add(a[axis]);
+    }
+    function reroute([a,b]){
       const start=shift(a),end=shift(b);
       if(start.x===end.x||start.y===end.y)return [[start,end]];
       // A straight connection between fixed terminals needs two new bends.
       const horizontal=a.y===b.y;
       const axis=horizontal?'x':'y';
       const center=grid((start[axis]+end[axis])/2);
-      const occupied=new Set(before.lines.filter(([u,v])=>u[axis]===v[axis]).map(([u])=>u[axis]));
+      const used=occupied[axis];
       let mid=center;
-      for(let n=1;occupied.has(mid)&&n<=occupied.size;n++){
+      for(let n=1;used.has(mid)&&n<=used.size;n++){
         mid=center+10*Math.ceil(n/2)*(n%2?1:-1);
       }
+      used.add(mid);
       const bend=p=>horizontal?{x:mid,y:p.y}:{x:p.x,y:mid};
       return [[start,bend(start)],[bend(start),bend(end)],[bend(end),end]];
-    });
+    }
+    const routes=before.lines.map(reroute);
+    lines=routes.flat();
+    drag.routes=routes;
     render();
+  }
+  function wouldJoinNets(){
+    const terminals=allPins().map((p,i)=>[p,drag.pinNets[i]]);
+    const groups=drag.routes.map((_,i)=>drag.net(drag.before.lines[i][0]));
+    drag.routes.forEach((route,i)=>{
+      for(const p of route.flat())terminals.push([p,groups[i]]);
+    });
+    // Crossings are legal unless an endpoint or pin lands on the other wire.
+    return drag.routes.some((route,i)=>route.some(line=>
+      terminals.some(([p,net])=>net!==groups[i]&&same(p,project(p,line)))));
   }
   function drop(){
     if(!drag)return;
+    if(!drag.detach&&drag.routes&&wouldJoinNets()){
+      cancel();
+      return false;
+    }
     if(!same(parts[drag.i],drag.before.positions[drag.i]))save(drag.before);
     lines=split(lines);
     drag=null;
     render();
+    return true;
   }
   render();
   return {hover,place,cancel,edit,begin,move,drop,

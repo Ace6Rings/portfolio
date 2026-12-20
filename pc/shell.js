@@ -50,7 +50,7 @@ function initDesktop(boards) {
      <div class="processor" aria-hidden="true"></div>
      <article>
        <h1>Hi, I’m Steven Xie.</h1>
-       <p>I design CPUs and build computers.</p>
+       <p>I design cool projects like CPUs and [placeholder].</p>
        <p>Choose a view. You can switch again from the Start menu or README.md.</p>
      </article>
     </div>
@@ -204,6 +204,8 @@ function initDesktop(boards) {
    input.onkeydown=e=>{if(e.key==='Enter')el.querySelector('.file-cards :is(a,button[data-open-md])')?.click()};
    draw();
  }
+ // Drafts survive switching files and closing Notepad, but never leave the page.
+ const drafts=new Map();
  function notepad(win,task,slug){
    const content=win.lastElementChild;
    const hasDoc=Boolean(slug&&cards.some(p=>p.id===slug));
@@ -234,7 +236,10 @@ function initDesktop(boards) {
    <div class="np-status">Ln 1, Col 1</div>`;
    const area=content.querySelector('.np-area');
    const bar=content.querySelector('.np-status');
-   const currentName=filename;
+   const remember=()=>{
+     drafts.set(filename,area.value);
+     updateCursor();
+   };
    let wrapping=true;
    let showStatus=true;
    const updateCursor=()=>{
@@ -256,7 +261,8 @@ function initDesktop(boards) {
      if(!op)return;
      if(op==='new'){
        if(hasDoc){location.hash='notepad';return}
-       win.querySelector('.xp-caption strong').textContent='Untitled - Notepad';
+       if(area.value&&!confirm('Discard the current untitled note?'))return;
+       drafts.delete(filename);
        area.value='';
        area.focus();
        updateCursor();
@@ -265,7 +271,7 @@ function initDesktop(boards) {
        const url=URL.createObjectURL(blob);
        const a=document.createElement('a');
        a.href=url;
-       a.download=currentName==='Untitled'?'untitled.txt':currentName;
+       a.download=hasDoc?filename:'untitled.txt';
        a.click();
        setTimeout(()=>URL.revokeObjectURL(url),1000);
      }else if(op==='kicad'&&hasDoc){
@@ -280,7 +286,7 @@ function initDesktop(boards) {
        const stamp=new Date().toLocaleString();
        area.setRangeText(stamp,area.selectionStart,area.selectionEnd,'end');
        area.focus();
-       updateCursor();
+       remember();
      }else if(op==='wrap'){
        wrapping=!wrapping;
        area.classList.toggle('nowrap',!wrapping);
@@ -295,16 +301,23 @@ function initDesktop(boards) {
        bar.textContent='Notepad — Windows XP-style text viewer/editor';
      }
    };
-   area.oninput=area.onclick=area.onkeyup=updateCursor;
-   if(hasDoc){
+   area.oninput=remember;
+   area.onclick=area.onkeyup=updateCursor;
+   if(drafts.has(filename)){
+     area.value=drafts.get(filename);
+     updateCursor();
+   }else if(hasDoc){
      const req=(task.req||0)+1;
      task.req=req;
      area.readOnly=true;
+     const pending=content.querySelectorAll('[data-np=save],[data-np=datetime]');
+     pending.forEach(button=>button.disabled=true);
      fetch('reports/'+encodeURIComponent(slug)+'.md')
        .then(res=>{if(!res.ok)throw new Error('Failed to load');return res.text()})
        .then(text=>{
          if(task.req!==req)return;
          area.readOnly=false;
+         pending.forEach(button=>button.disabled=false);
          area.value=text;
          area.setSelectionRange(0,0);
          updateCursor();
@@ -312,6 +325,7 @@ function initDesktop(boards) {
        .catch(()=>{
          if(task.req!==req)return;
          area.readOnly=false;
+         pending.forEach(button=>button.disabled=false);
          area.value=`Unable to load ${filename}.`;
          updateCursor();
        });
@@ -322,6 +336,7 @@ function initDesktop(boards) {
    win.className='xp-window '+(id.startsWith('workspace-')?'workspace':id==='picker'?'explorer':id)+'-app';
    win.setAttribute('aria-label',programs[id][0]);
    win.dataset.app=id;
+   win.tabIndex=-1;
    const title=id==='kicad'?'KiCad 10.0 — Project Manager':id==='welcome'?'Welcome to Steven’s PC':programs[id][0];
    win.innerHTML=`<header class="xp-caption">
     ${appIcon(id)}<strong>${title}</strong>
@@ -442,7 +457,10 @@ function initDesktop(boards) {
    document.title=task?.project?task.title:(id?programs[id][0]+' — ':'')+'Steven Xie’s PC';
    taskButtons();
    get('#tasks [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
-   task?.frame?.contentWindow.focus();
+   if(task?.frame)task.frame.contentWindow.focus();
+   else if(task){
+     if(!task.win.contains(document.activeElement))task.win.focus({preventScroll:true});
+   }else get('#pc').focus({preventScroll:true});
  }
  function taskButtons(){
    get('#tasks').innerHTML=Array.from(tasks.keys(),id=>
@@ -487,7 +505,7 @@ function initDesktop(boards) {
      task={win:makeWindow(id)};
      tasks.set(id,task);
    }
-   const changed=task.route!==target;
+   const changed=task.route!==target||(target==='simple/projects'&&active==='simple');
    task.route=target;
    if((id==='explorer'||projectOnly) && changed){
      const nav=task.history||(task.history={stack:[],index:-1,moving:false});
@@ -626,7 +644,11 @@ function initDesktop(boards) {
    for(const {win} of tasks.values())if(win?.style.left&&!win.hidden&&!win.classList.contains('expanded'))
      clampToScreen(win,win.offsetLeft,win.offsetTop);
  });
- return {open,workbench,leaveProject,closeEditor,activate,pageFor,navigate};
+ function isActive(child){
+   const task=tasks.get(active);
+   return !!task&&!task.win.hidden&&task.frame?.contentWindow===child;
+ }
+ return {open,workbench,leaveProject,closeEditor,activate,isActive,pageFor,navigate};
 }
 
 function navigate(target){

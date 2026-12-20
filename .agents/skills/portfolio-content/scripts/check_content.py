@@ -50,7 +50,9 @@ def main():
     builder = Path("tools/build_reports.py")
     if not (root / builder).is_file():
         sys.exit("Run from the portfolio root.")
-    sources = [root / "README.md", *sorted((root / "reports").glob("*.md"))]
+    about_dir = root / "about"
+    about_sources = sorted(about_dir.glob("*.md")) if about_dir.is_dir() else []
+    sources = [root / "README.md", *sorted((root / "reports").glob("*.md")), *about_sources]
     errors = []
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)

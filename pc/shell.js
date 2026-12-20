@@ -3,6 +3,7 @@ function initDesktop(boards) {
  const get = selector => document.querySelector(selector);
  const windows = get('#windows');
  const programs = {
+  picker: ['Open KiCad Project','pc/folder.png'],
   explorer: ['File Explorer','pc/computer.ico'],
   workspace: ['Project','icons/icon_kicad_48.png'],
   kicad: ['KiCad','icons/icon_kicad_48.png'],
@@ -167,7 +168,7 @@ function initDesktop(boards) {
      const pane=el.querySelector('aside'),cards=el.querySelector('.file-cards');
      if(op==='Paths')paths.hidden=!showPaths;
      else if(op==='Folders')el.dataset.tree=pane.classList.toggle('tree-mode');
-     else if(op==='Close')closeApp('explorer');
+     else if(op==='Close')closeApp(projectOnly?'picker':'explorer');
      else if(['Switch','List','Tiles'].includes(op))el.dataset.list=cards.classList.toggle('list-mode',op==='Switch'?!cards.classList.contains('list-mode'):op==='List');
      else if(op==='Search'||op==='Find'){
        input.parentElement.hidden=op==='Search'&&!input.parentElement.hidden;
@@ -230,7 +231,7 @@ function initDesktop(boards) {
    <div class="np-status">Ln 1, Col 1</div>`;
    const area=content.querySelector('.np-area');
    const bar=content.querySelector('.np-status');
-   let currentName=filename;
+   const currentName=filename;
    let wrapping=true;
    let showStatus=true;
    const updateCursor=()=>{
@@ -251,7 +252,7 @@ function initDesktop(boards) {
      if(summary){e.preventDefault();summary.parentNode.open=!wasOpen;return}
      if(!op)return;
      if(op==='new'){
-       currentName='Untitled';
+       if(hasDoc){location.hash='notepad';return}
        win.querySelector('.xp-caption strong').textContent='Untitled - Notepad';
        area.value='';
        area.focus();
@@ -295,16 +296,19 @@ function initDesktop(boards) {
    if(hasDoc){
      const req=(task.req||0)+1;
      task.req=req;
+     area.readOnly=true;
      fetch('reports/'+encodeURIComponent(slug)+'.md')
        .then(res=>{if(!res.ok)throw new Error('Failed to load');return res.text()})
        .then(text=>{
          if(task.req!==req)return;
+         area.readOnly=false;
          area.value=text;
          area.setSelectionRange(0,0);
          updateCursor();
        })
        .catch(()=>{
          if(task.req!==req)return;
+         area.readOnly=false;
          area.value=`Unable to load ${filename}.`;
          updateCursor();
        });
@@ -312,7 +316,7 @@ function initDesktop(boards) {
  }
  function makeWindow(id){
    const win=document.createElement('section');
-   win.className='xp-window '+id+'-app';
+   win.className='xp-window '+(id==='picker'?'explorer':id)+'-app';
    win.setAttribute('aria-label',programs[id][0]);
    win.dataset.app=id;
    const title=id==='kicad'?'KiCad 10.0 — Project Manager':id==='welcome'?'Welcome to Steven’s PC':programs[id][0];
@@ -332,7 +336,7 @@ function initDesktop(boards) {
    else if(id==='kicad'){
      content.classList.add('ki-start');
      mountKiCad(content,cards);
-   }else if(id!=='explorer'&&id!=='notepad')content.innerHTML='<div class="construction">Under construction</div>';
+   }else if(id!=='explorer'&&id!=='picker'&&id!=='notepad')content.innerHTML='<div class="construction">Under construction</div>';
    installWindowControls(win,id);
    return win;
  }
@@ -353,7 +357,7 @@ function initDesktop(boards) {
  function installResizeHandles(win,id){
    // Measure the frame once per drag so the opposite edge stays anchored.
    const [minWidth,minHeight]=({
-     workspace:[360,405],explorer:[355,300],kicad:[320,325],welcome:[340,280],notepad:[300,210]
+     workspace:[360,405],explorer:[355,300],picker:[355,300],kicad:[320,325],welcome:[340,280],notepad:[300,210]
    })[id]||[250,130];
    for(const edge of ['n','s','w','e','nw','ne','sw','se']){
      const grip=document.createElement('span');
@@ -462,6 +466,9 @@ function initDesktop(boards) {
    let id=target.split('/')[0];
    const slug=target.split('/')[1];
    if(!['welcome','explorer','kicad','about','resume','notepad'].includes(id))id='desktop';
+   const projectOnly=target==='explorer/open-project'||target==='explorer/find-project';
+   if(projectOnly)id='picker';
+   else if(id==='explorer'||id==='notepad')dismiss('picker');
    if(id==='desktop'){
      for(const task of tasks.values())if(task.win)task.win.hidden=true;
      focusApp('');
@@ -475,7 +482,7 @@ function initDesktop(boards) {
    }
    const changed=task.route!==target;
    task.route=target;
-   if(id==='explorer' && changed){
+   if((id==='explorer'||projectOnly) && changed){
      const nav=task.history||(task.history={stack:[],index:-1,moving:false});
      if(nav.moving)nav.moving=false;
      else if(nav.stack[nav.index]!==target){
@@ -483,7 +490,6 @@ function initDesktop(boards) {
        nav.stack.push(target);
        nav.index=nav.stack.length-1;
      }
-     const projectOnly=target==='explorer/open-project';
      const inProjects=target==='explorer/projects'||projectOnly;
      explorer(task.win.lastElementChild,inProjects,nav,projectOnly);
      task.win.querySelector('.xp-caption strong').textContent=projectOnly?'Open KiCad Project':inProjects?'Projects — File Explorer':'File Explorer';
@@ -491,6 +497,11 @@ function initDesktop(boards) {
      notepad(task.win,task,slug);
    }
    focusApp(id);
+   if(changed&&target==='explorer/find-project'){
+     const search=task.win.querySelector('input[type=search]');
+     search.parentElement.hidden=false;
+     search.focus();
+   }
  }
  // Keep a single project document, even when the chooser or Explorer has focus.
  const workspace=makeWindow('workspace');
@@ -500,7 +511,7 @@ function initDesktop(boards) {
    if(active==='welcome')dismiss('welcome');
    const chooser=tasks.get('kicad');
    if(chooser)chooser.win.hidden=true;
-   if(tasks.get('explorer')?.route==='explorer/open-project')dismiss('explorer');
+   dismiss('picker');
    const previous=tasks.get('workspace');
    if(previous?.project!==project){
      // Start new projects centered. Keep the position when changing editors.

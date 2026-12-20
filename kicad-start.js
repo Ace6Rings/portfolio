@@ -88,7 +88,7 @@ function mountKiCad(el) {
     closeMenu();
     if(e.target===overlay||e.target.closest('[data-close]'))return closePanel();
     if(!action)return;
-    if(action==='project'||action==='find')location.hash='explorer/open-project';
+    if(action==='project'||action==='find')location.hash=action==='find'?'explorer/find-project':'explorer/open-project';
     else if(action==='tree')tree.hidden=!tree.hidden;
     else if(action==='exit')location.hash='desktop';
     else if(action==='credits')window.open('icons/NOTICE.txt','_blank','noopener');

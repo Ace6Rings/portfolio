@@ -488,12 +488,13 @@
     const previewing = document.body.classList.contains('manager') && !dialog.open;
     if (previewing) orientAxes(c, s, t, u);
     const {left, right} = previewing ? {left:0,right:0} : margins();
-    const narrow = die.clientWidth < 540;
+    // The XP toolbar wraps to a second row at this container width.
+    const narrow = die.clientWidth <= 710;
     const space = w - left - right;
     const fit = Math.min(space * (previewing ? .89 : .94) / boxW, (h - (previewing ? 66 : narrow ? 148 : 116)) / boxH);
     const scale = zoom * Math.max(0.01, Math.min(fit, space * 0.85 / width));
     const ox = (w + left - right)/2 + panX;
-    const oy = h/2 + panY + (topZ-depth)*u*scale/2 + (previewing ? -6 : narrow ? 12 : 0);
+    const oy = h/2 + panY + (topZ-depth)*u*scale/2 + (previewing ? -6 : narrow ? 20 : 0);
     const x0 = ox - scale * (c*width - s*height) / 2;
     const y0 = oy - scale * t * (s*width + c*height) / 2;
     if (solo < 0) {
@@ -561,7 +562,7 @@
     const {left, right} = previewing ? {left:0,right:0} : margins();
     x -= (left - right) / 2;
     if (previewing) y += 6;
-    else if (die.clientWidth < 540) y -= 12;
+    else if (die.clientWidth <= 710) y -= 20;
     panX = x + (panX - x) * next / zoom;
     panY = y + (panY - y) * next / zoom;
     zoom = next;

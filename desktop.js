@@ -249,9 +249,9 @@ function run(id){
  const target={manager:pathFor('project'),root:pathFor('schematic'),
    parent:current.parent||pathFor('project'),projects:pathFor('schematic'),reports:pathFor('report'),
    pcb:pathFor('pcb'),preview:pathFor('pcb'),back:sheets[current.page-2]?.id,forward:sheets[current.page]?.id}[id];
- if(target)parent.location.hash=target;
+ if(target)navigateTo(target);
  if(id==='open'){
-   parent.location.hash='explorer/open-project';
+   navigateTo('explorer/open-project');
    return;
  }
  if(id==='find'){
@@ -263,6 +263,10 @@ function run(id){
  }
  sync();
 }
+function navigateTo(href){
+ if(parent?.pcShell?.navigate)parent.pcShell.navigate(href);
+ else parent.location.hash=href;
+}
 $('#finder input').oninput=()=>{
  const query=$('#finder input').value.trim().toLowerCase();
  $('#finder nav').innerHTML=allFiles.filter(([id,img,text])=>
@@ -271,9 +275,9 @@ $('#finder input').oninput=()=>{
 $('#finder input').onkeydown=e=>{if(e.key==='Enter')$('#finder nav a')?.click()};
 document.addEventListener('click',e=>{
  const link=e.target.closest('a[href^="#"]');
- if(link&&!e.defaultPrevented){
+ if(link&&!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
    e.preventDefault();
-   parent.location.hash=link.getAttribute('href');
+   navigateTo(link.getAttribute('href'));
  }
  closeMenus(e.target.closest('#menus summary')?.parentElement);
  if(e.target.closest('#finder a'))$('#finder').close();

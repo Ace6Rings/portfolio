@@ -2,6 +2,8 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="utf-8">
+  <!-- Native new-tab navigation should open the desktop at the linked route. -->
+  <base href="./">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Steven Xie’s PC</title>
   <meta name="description" content="Explore Steven Xie’s engineering portfolio, computer designs, interactive chip layouts and project reports.">
@@ -18,7 +20,7 @@
   <script defer src="reports.js"></script>
   <script defer src="common.js?v=2"></script>
   <script defer src="wiring.js"></script>
-  <script defer src="drawing.js"></script>
+  <script defer src="drawing.js?v=2"></script>
   <link rel="stylesheet" href="pc/shell.css?v=6">
   <link rel="stylesheet" href="pc/workspace.css?v=4">
   <script defer src="viewer/metal.js"></script>
@@ -26,7 +28,7 @@
   <script defer src="viewer/prisms.js?v=5"></script>
   <script defer src="viewer/layout.js?v=9"></script>
   <script defer src="viewer/die.js?v=16"></script>
-  <script defer src="desktop.js?v=9"></script>
+  <script defer src="desktop.js?v=10"></script>
 </head>
 <body class="project-window">
   <div id="workbench">

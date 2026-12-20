@@ -466,7 +466,7 @@ function initDesktop(boards) {
    menu.hidden=true;
    get('#calendar').hidden=true;
    get('#start').setAttribute('aria-expanded','false');
-   get('#clock').setAttribute('aria-expanded','false');
+   get('#clock')?.setAttribute('aria-expanded','false');
  }
  function open(target){
    hidePopups();
@@ -580,9 +580,11 @@ function initDesktop(boards) {
  };
  get('#show-desktop').onclick=()=>location.hash='desktop';
  function clock(){
+   const el=get('#clock');
+   if(!el)return;
    const time=new Date();
-   get('#clock').textContent=time.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-   get('#clock').title=time.toLocaleDateString('en-US',{dateStyle:'full'});
+   el.textContent=time.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+   el.title=time.toLocaleDateString('en-US',{dateStyle:'full'});
  }
  clock();
  setInterval(clock,10000);
@@ -595,6 +597,7 @@ function initDesktop(boards) {
      Array.from({length},(_,i)=>`<span class="${i+1===day?'today':''}">${i+1}</span>`).join('')+'</div>';
  }
  for(const [btn,popup] of [[get('#start'),menu],[get('#clock'),get('#calendar')]]){
+   if(!btn)continue;
    btn.onclick=()=>{
      const show=popup.hidden;
      hidePopups();
@@ -623,12 +626,21 @@ function initDesktop(boards) {
    for(const {win} of tasks.values())if(win?.style.left&&!win.hidden&&!win.classList.contains('expanded'))
      clampToScreen(win,win.offsetLeft,win.offsetTop);
  });
- return {open,workbench,leaveProject,closeEditor,activate,pageFor};
+ return {open,workbench,leaveProject,closeEditor,activate,pageFor,navigate};
 }
 
+function navigate(target){
+ const raw=String(target||'').replace(/^#/,'');
+ const hash='#'+raw;
+ if(location.hash!==hash){
+   try{history.pushState(null,'',hash)}
+   catch{try{location.hash=hash}catch{}}
+ }
+ route(raw);
+}
 window.pcShell=initDesktop(boards);
-function route(){
- let hash=location.hash.slice(1);
+function route(explicitHash){
+ let hash=(typeof explicitHash==='string'?explicitHash:location.hash).replace(/^#/,'');
  if(!hash||hash==='index'){
    hash='welcome';
    try{
@@ -653,14 +665,15 @@ function route(){
 document.addEventListener('click',e=>{
  const link=e.target.closest('a');
  if(!link||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey)return;
- if(link.hash.startsWith('#simple')&&link.hash===location.hash){
+ if(link.hash&&link.hash===location.hash){
    e.preventDefault();
-   route();
+   route(link.hash);
  }
  const choice=link.dataset.view;
  if(choice){
    try{localStorage.setItem('portfolio-view',choice)}catch{}
  }
 });
-window.addEventListener('hashchange',route);
+window.addEventListener('popstate',()=>route());
+window.addEventListener('hashchange',()=>route());
 route();

@@ -1,15 +1,16 @@
 // One A4 layout at every window size keeps edits stable during resize.
 function schematic(current, sheets) {
   const children = sheets.filter(s => s.parent === current.id);
-  const width=1260, height=width*210.0072/297.0022;
+  const width=1500, height=width*210.0072/297.0022;
+  const ox=120, oy=70;
   const parts=[], wires=[];
   const pt=(x,y)=>({x,y});
   function wire(...coords){
     for(let i=2;i<coords.length;i+=2)
-      wires.push([pt(coords[i-2],coords[i-1]),pt(coords[i],coords[i+1])]);
+      wires.push([pt(coords[i-2]+ox,coords[i-1]+oy),pt(coords[i]+ox,coords[i+1]+oy)]);
   }
   function part(x,y,pins,svg){
-    parts.push({x,y,pins,svg});
+    parts.push({x:x+ox,y:y+oy,pins,svg});
   }
   const line = (d, cls='wire') => `<path class="${cls}" d="${d}"/>`;
   const label = (x,y,text,cls='note',anchor='start') =>

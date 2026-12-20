@@ -93,7 +93,7 @@ function mountKiCad(el) {
     else if(action==='exit')location.hash='desktop';
     else if(action==='credits')window.open('icons/NOTICE.txt','_blank','noopener');
     else if(action==='theme'){
-      document.querySelector('#theme').click();
+      toggleTheme();
       status.textContent='Editor theme · '+(document.documentElement.classList.contains('dark')?'Dark':'Light');
     }
   });

@@ -1,19 +1,4 @@
 (() => {
-  function setTheme(dark) {
-    document.documentElement.classList.toggle('dark', dark);
-    for (const toggle of document.querySelectorAll('.theme-switch')) {
-      toggle.setAttribute('aria-pressed', dark);
-      toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-      if (!toggle.querySelector('svg, img')) toggle.textContent = dark ? 'Light mode' : 'Dark mode';
-    }
-  }
-  setTheme(document.documentElement.classList.contains('dark'));
-  document.addEventListener('click', e => {
-    if (!e.target.closest('.theme-switch')) return;
-    const dark = !document.documentElement.classList.contains('dark');
-    setTheme(dark);
-    try { localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light'); } catch {}
-  });
   function initDieViewer(cfg) {
   const hostEl = document.querySelector(cfg.hostSelector);
   const die = hostEl?.querySelector('.die');

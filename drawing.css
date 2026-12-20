@@ -8,9 +8,21 @@
 #paper[data-tool=measure]{cursor:crosshair}
 #paper[data-tool=select] .symbol{cursor:pointer}
 .frame,.wire,.part,.sheet-box,.pin{fill:none;stroke-linejoin:round;stroke-linecap:round}
-.frame{stroke:var(--part);stroke-width:1.2}
-.frame text{stroke:none;fill:var(--part);font-size:15px}
-.frame .block-title{font-weight:bold;font-size:18px}
+.frame{pointer-events:none;filter:invert(11%) sepia(97%) saturate(4700%) hue-rotate(356deg) brightness(70%)}
+.dark .frame{filter:invert(75%) sepia(44%) saturate(1700%) hue-rotate(308deg)}
+#paper[data-tool=wire],#paper[data-tool=wire] *{cursor:crosshair}
+#paper[data-tool=select] [data-part]{cursor:move}
+.hit{fill:none;stroke:transparent;stroke-width:12px;vector-effect:non-scaling-stroke}
+[data-wire]{cursor:pointer}
+[data-wire]:is(.selected,:hover) .wire{stroke:var(--sel);stroke-width:4}
+.contact{fill:transparent;cursor:crosshair}
+.contact:hover{stroke:var(--sel);stroke-width:2}
+.junction,#preview,#measurement{pointer-events:none}
+#preview{stroke:var(--wire);fill:none;stroke-width:2}
+#preview circle{stroke:var(--sel)}
+.hide-wires #nets,.hide-pins #contacts{display:none}
+.edit-icon{font:24px/1 Arial;color:var(--accent)}
+[data-cmd=delete] .edit-icon{color:#e45347}
 .wire{stroke:var(--wire);stroke-width:1.9}
 .junction{fill:var(--wire)}
 .part,.sheet-box,.pin{stroke:var(--part);stroke-width:2}

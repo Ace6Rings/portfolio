@@ -5,7 +5,6 @@ function initDesktop(boards) {
  const programs = {
   picker: ['Open KiCad Project','pc/folder.png'],
   explorer: ['File Explorer','pc/computer.ico'],
-  workspace: ['Project','icons/icon_kicad_48.png'],
   kicad: ['KiCad','icons/icon_kicad_48.png'],
   projects: ['Projects','pc/folder.png'],
   about: ['About Me','pc/people.ico'],
@@ -316,7 +315,7 @@ function initDesktop(boards) {
  }
  function makeWindow(id){
    const win=document.createElement('section');
-   win.className='xp-window '+(id==='picker'?'explorer':id)+'-app';
+   win.className='xp-window '+(id.startsWith('workspace-')?'workspace':id==='picker'?'explorer':id)+'-app';
    win.setAttribute('aria-label',programs[id][0]);
    win.dataset.app=id;
    const title=id==='kicad'?'KiCad 10.0 — Project Manager':id==='welcome'?'Welcome to Steven’s PC':programs[id][0];
@@ -328,10 +327,11 @@ function initDesktop(boards) {
     </header><div class="xp-content"></div>`;
    const content=win.lastElementChild;
    windows.append(win);
-   if(id==='workspace'){
-     const bench=get('#workbench');
-     content.replaceWith(bench);
-     bench.hidden=false;
+   if(id.startsWith('workspace-')){
+     const frame=document.createElement('iframe');
+     frame.title=title;
+     frame.allowFullscreen=true;
+     content.replaceWith(frame);
    }else if(id==='welcome')welcome(content);
    else if(id==='kicad'){
      content.classList.add('ki-start');
@@ -358,7 +358,7 @@ function initDesktop(boards) {
    // Measure the frame once per drag so the opposite edge stays anchored.
    const [minWidth,minHeight]=({
      workspace:[360,405],explorer:[355,300],picker:[355,300],kicad:[320,325],welcome:[340,280],notepad:[300,210]
-   })[id]||[250,130];
+   })[id.startsWith('workspace-')?'workspace':id]||[250,130];
    for(const edge of ['n','s','w','e','nw','ne','sw','se']){
      const grip=document.createElement('span');
      grip.className='resize-grip '+edge;
@@ -401,7 +401,9 @@ function initDesktop(boards) {
    caption.ondblclick=e=>{if(!e.target.closest('button'))maximize()};
    caption.querySelector('.min').onclick=()=>minimize(id);
    caption.querySelector('.close').onclick=()=>{
-     if(id==='workspace')run(view==='manager'?'leave':'manager');
+     const task=tasks.get(id);
+     if(task.project&&!task.manager)location.hash='project/'+task.project.id;
+     else if(task.project)leaveProject(task.project.id);
      else closeApp(id);
    };
    win.onpointerdown=win.onfocusin=()=>{
@@ -433,8 +435,9 @@ function initDesktop(boards) {
      task.win.style.zIndex=++serial;
      if(task.win.style.left&&!task.win.classList.contains('expanded'))clampToScreen(task.win,task.win.offsetLeft,task.win.offsetTop);
    }
-   document.title=id==='workspace'?task.title:(id?programs[id][0]+' — ':'')+'Steven Xie’s PC';
+   document.title=task?.project?task.title:(id?programs[id][0]+' — ':'')+'Steven Xie’s PC';
    taskButtons();
+   task?.frame?.contentWindow.focus();
  }
  function taskButtons(){
    get('#tasks').innerHTML=Array.from(tasks.keys(),id=>
@@ -503,39 +506,54 @@ function initDesktop(boards) {
      search.focus();
    }
  }
- // Keep a single project document, even when the chooser or Explorer has focus.
- const workspace=makeWindow('workspace');
- workspace.hidden=true;
- function workbench(hash,project,title,icon,manager){
+ function activate(slug){
+   hidePopups();
+   const id='workspace-'+slug;
+   if(active!==id){
+     history.replaceState(null,'','#'+tasks.get(id).route);
+     focusApp(id);
+   }
+ }
+ function workbench(target,project,part){
    hidePopups();
    if(active==='welcome')dismiss('welcome');
    const chooser=tasks.get('kicad');
    if(chooser)chooser.win.hidden=true;
    dismiss('picker');
-   const previous=tasks.get('workspace');
-   if(previous?.project!==project){
-     // Start new projects centered. Keep the position when changing editors.
-     workspace.classList.remove('resized');
-     for(const key of ['left','top','width','height','transform'])workspace.style.removeProperty(key);
-     setMaximized(workspace,false);
+   const id='workspace-'+project.id;
+   const manager=part==='project', pcb=part==='pcb'&&boards.some(b=>b.id===project.id);
+   const title=project.title+' — '+(manager?'KiCad Project Manager':pcb?'PCB Editor':'Schematic Editor');
+   const icon='icons/'+(manager?'icon_kicad':pcb?'icon_pcbnew':'icon_eeschema')+'_48.png';
+   programs[id]=[project.title,icon];
+   let task=tasks.get(id);
+   if(!task){
+     const win=makeWindow(id);
+     const offset=[...tasks.values()].filter(t=>t.project).length*28;
+     if(offset)clampToScreen(win,(windows.clientWidth-win.offsetWidth)*.5+offset,(windows.clientHeight-win.offsetHeight)*.5+offset);
+     task={win,project,frame:win.querySelector('iframe')};
+     tasks.set(id,task);
    }
-   workspace.setAttribute('aria-label',title);
-   const caption=workspace.firstElementChild;
+   const {win,frame,route}=task;
+   Object.assign(task,{title,route:target,manager});
+   win.setAttribute('aria-label',title);
+   frame.title=title;
+   const caption=win.firstElementChild;
    caption.querySelector('strong').textContent=title;
    caption.querySelector('img').src=icon;
    const close=caption.querySelector('.close');
    close.title=manager?'Close project':'Back to Project Manager';
    close.setAttribute('aria-label',close.title);
-   programs.workspace=[project.title,icon];
-   tasks.set('workspace',{win:workspace,route:hash,title,project});
-   focusApp('workspace');
-   return previous?.route===hash;
+   focusApp(id);
+   if(!route)frame.src='workbench.html';
+   else if(route!==target)frame.contentWindow.showPage?.(target);
  }
- function leaveProject(){
-   workspace.hidden=true;
-   active='';
-   tasks.delete('workspace');
-   location.hash='kicad';
+ function pageFor(child){
+   return [...tasks.values()].find(t=>t.frame?.contentWindow===child).route;
+ }
+ function leaveProject(slug){
+   dismiss('workspace-'+slug);
+   if([...tasks.values()].some(t=>t.project&&!t.win.hidden))minimize();
+   else location.hash='kicad';
  }
  get('#tasks').onclick=e=>{
    const task=e.target.closest('[data-task]')?.dataset.task;
@@ -579,7 +597,7 @@ function initDesktop(boards) {
    if(!menu.hidden||!get('#calendar').hidden){
      hidePopups();
      e.preventDefault();
-   }else if(active&&active!=='workspace'&&!e.defaultPrevented){
+   }else if(active&&!tasks.get(active)?.project&&!e.defaultPrevented){
      closeApp(active);
      e.preventDefault();
    }
@@ -588,5 +606,21 @@ function initDesktop(boards) {
    for(const {win} of tasks.values())if(win?.style.left&&!win.hidden&&!win.classList.contains('expanded'))
      clampToScreen(win,win.offsetLeft,win.offsetTop);
  });
- return {open,workbench,leaveProject,isActive:()=>active==='workspace'};
+ return {open,workbench,leaveProject,activate,pageFor};
 }
+
+window.pcShell=initDesktop(boards);
+function route(){
+ const hash=location.hash.slice(1);
+ const legacy=hash.replace(/^(report-)?proj-/,'');
+ const aliases={'gds':'pcb/aceputerv2','gds-aceputer':'pcb/aceputer',root:'kicad',projects:'explorer/projects'};
+ const target=Object.hasOwn(aliases,hash)?aliases[hash]:
+   projects.some(p=>p.id===legacy)?'report/'+legacy:hash;
+ const [part,slug]=target.split('/');
+ const selected=projects.find(p=>p.id===slug);
+ const inProject=selected&&['project','schematic','pcb','report','resume','about'].includes(part);
+ if(inProject)pcShell.workbench(target,selected,part);
+ else pcShell.open(target);
+}
+window.addEventListener('hashchange',route);
+route();

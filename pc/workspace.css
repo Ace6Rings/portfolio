@@ -210,3 +210,6 @@ html.dark :is(.manager,.pcb) #workbench .night{display:none}
  #workbench .die .die-brightness span{display:none}
  #workbench .die .die-brightness input{width:54px}
 }
+
+.workspace-app iframe{border:0;width:100%;min-height:0;flex:1;background:var(--chrome)}
+body.project-window,body:is(.manager,.editor,.pcb){container:app-window / inline-size}

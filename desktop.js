@@ -1,16 +1,7 @@
-const $ = selector => document.querySelector(selector);
-function escapeText(text) {
-  return String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-}
-const icon=(name,size=24)=>`<span class="icon" aria-hidden="true"><img class="day" src="icons/${name}_${size}.png" alt=""><img class="night" src="icons/${name}_dark_${size}.png" alt=""></span>`;
-const boards=[
-  {id:'aceputerv2',title:'AceputerV2',size:'1440.32 × 736.96 µm',preview:'viewer/aceputerv2-preview.webp',description:'16-bit CPU with CORDIC'},
-  {id:'aceputer',title:'Aceputer',size:'711.20 × 325.36 µm',preview:'viewer/aceputer/aceputer-preview.webp',description:'8-bit computer'}
-];
-const pcShell=initDesktop(boards);
 const paper=$('#paper'),drawing=$('#drawing'),reading=$('#reader');
 let narrow=false;
 let sheets=[], allFiles=[], current, diagram, view, board, project;
+let editor, cursor, pickup;
 let mode='select',scale=1,tx=0,ty=0,fit=1,startPoint;
 let treeOpen=!narrow;
 const isDiagram=()=>view==='editor'&&!drawing.hidden;
@@ -18,42 +9,46 @@ const sheetById=id=>sheets.find(s=>s.id===id);
 function pathFor(page){
   return page+'/'+project.id;
 }
-const visible={grid:true,wires:true,labels:true,frame:false,pins:true,parts:true,cross:false};
+const visible={grid:true,wires:true,labels:true,frame:true,pins:true,parts:true,cross:false};
 const commands={
  manager:['project_kicad','Project Manager'],leave:['project_close','Close project'],sidebar:['hierarchy_nav','Toggle sidebar'],open:['open_project','Open project file'],
  print:['print_button','Print'],find:['find','Find a file'],copy:['copy','Copy page link'],
  back:['left','Previous sheet'],forward:['right','Next sheet'],parent:['up','Parent sheet'],root:['icon_eeschema_24','Schematic Editor'],
  pcb:['icon_pcbnew_24','PCB Editor'],plus:['zoom_in','Zoom in'],minus:['zoom_out','Zoom out'],fit:['zoom_fit_in_page','Fit to window'],
- grid:['grid','Grid'],select:['cursor','Select'],measure:['measurement','Measure distance'],wires:['add_line','Wires'],
+ grid:['grid','Grid'],select:['cursor','Select'],measure:['measurement','Measure distance'],wire:['add_line','Draw wire (W)'],delete:['','Delete wire (Del)'],undo:['','Undo (Ctrl+Z)'],redo:['','Redo (Ctrl+Y)'],
  pins:['pin_show_etype','Pins'],parts:['add_power','Components'],labels:['add_label','Labels'],frame:['sheetset','Drawing frame'],
  help:['help','Help and credits'],theme:['contrast_mode','Toggle theme'],cross:['cursor_fullscreen','Crosshair'],
  projects:['add_hierarchical_subsheet','Root sheet'],reports:['datasheet','Read project report'],fullscreen:['zoom_fit_to_objects','Toggle full screen'],
  reset:['refresh','Reset view'],download:['save','Download Markdown'],filelist:['directory_browser','Project files'],
  source:['library_browser','GitHub profile'],preview:['shape_3d','Open 3D viewer']
 };
+function commandIcon(id){
+ const glyph={delete:'×',undo:'↶',redo:'↷'}[id];
+ return glyph?`<span class="edit-icon" aria-hidden="true">${glyph}</span>`:icon(commands[id][0]);
+}
 function tools(list){
  return list.split(' ').map(id=>{
   if(id==='|')return '<i></i>';
-  const [image,title]=commands[id];
-  return `<button data-cmd="${id}" aria-label="${title}" title="${title}">${icon(image)}</button>`;
+  const [,title]=commands[id];
+  return `<button data-cmd="${id}" aria-label="${title}" title="${title}">${commandIcon(id)}</button>`;
  }).join('');
 }
 function menus(){
- const groups=view==='editor'?{File:['manager','open','download','print'],Edit:['copy','find'],View:['sidebar','grid','cross','frame','fit','fullscreen'],Inspect:['measure','projects','pcb'],Tools:['reports','source']}:
-  {File:['manager','open','root','pcb'],Edit:['copy','find'],View:['sidebar','reset','fullscreen'],Tools:['projects','reports','source']};
+ const groups=view==='editor'?{File:['manager','open','download','print'],Edit:['undo','redo','delete','copy','find'],View:['sidebar','grid','cross','frame','fit','fullscreen'],Inspect:['measure','projects','pcb'],Tools:['reports','source']}:
+  {File:['manager','open','root','pcb'],Edit:['undo','redo','delete','copy','find'],View:['sidebar','reset','fullscreen'],Tools:['projects','reports','source']};
  if(view==='pcb')groups.View.shift();
  if(view==='manager')groups.File.shift();
  groups.File.push('leave');
  if(!current?.html&&view==='editor')groups.File.splice(2,1);
  $('#menus').innerHTML=tools('sidebar')+Object.entries({...groups,Preferences:['theme'],Help:['help']}).map(([name,items])=>
   `<details><summary>${name}</summary><div>${items.map(id=>
-   `<button data-cmd="${id}">${icon(commands[id][0])}${commands[id][1]}</button>`).join('')}</div></details>`).join('');
+   `<button data-cmd="${id}">${commandIcon(id)}${commands[id][1]}</button>`).join('')}</div></details>`).join('');
 }
 const closeMenus=except=>document.querySelectorAll('#menus details[open]').forEach(m=>{if(m!==except)m.open=false});
-$('#toolbar').innerHTML=tools('manager open print | copy find | reset plus minus fit | back parent forward | projects reports pcb')+'<nav id="path" aria-label="Sheet path"></nav>';
+$('#toolbar').innerHTML=tools('manager open print | undo redo | copy find | reset plus minus fit | back parent forward | projects reports pcb')+'<nav id="path" aria-label="Sheet path"></nav>';
 $('#quick').innerHTML=tools('filelist open | root pcb | find reset | help');
 $('#left').innerHTML=tools('grid cross | pins labels | sidebar frame | help');
-$('#right').innerHTML=tools('select | parts wires projects | measure | find');
+$('#right').innerHTML=tools('select | wire delete | parts projects | measure | find');
 $('#preview-tools').innerHTML=tools('reset preview');
 $('#filters .checks').innerHTML=Object.entries({all:'All items',parts:'Components',wires:'Wires',pins:'Pins',labels:'Labels',frame:'Frame'}).map(([k,v])=>`<label><input type="checkbox" value="${k}">${v}</label>`).join('');
 $('#filters .checks').onchange=e=>{
@@ -113,8 +108,8 @@ function openProject(p){
 }
 function sync(){
  $('#side').hidden=!treeOpen||view==='pcb';
- const disabled={parent:!current.parent,back:current.page===1,forward:current.page===sheets.length};
- const pressed={sidebar:treeOpen,...visible,select:mode==='select',measure:mode==='measure'};
+ const disabled={delete:!isDiagram()||!editor?.selected,undo:!isDiagram(),redo:!isDiagram(),parent:!current.parent,back:current.page===1,forward:current.page===sheets.length};
+ const pressed={sidebar:treeOpen,...visible,wire:mode==='wire',select:mode==='select',measure:mode==='measure'};
  for(const b of document.querySelectorAll('[data-cmd]')){
    const id=b.dataset.cmd;
    b.disabled=(!board&&(id==='pcb'||id==='preview'||id==='reset'&&!isDiagram()))||!!disabled[id]||(!isDiagram()&&id in pressed&&id!=='sidebar');
@@ -127,35 +122,24 @@ function sync(){
  boxes[0].indeterminate=!boxes[0].checked&&boxes.slice(1).some(box=>box.checked);
  $('#filters').hidden=!isDiagram();
  $('#message').textContent=view==='manager'?'Project: '+project.title+'.kicad_pro':view==='pcb'?board.title+'.gds   ·   '+board.size:!isDiagram()?current.title:
-  mode==='measure'?'Click two points to measure · Esc to cancel':'Click a sheet to open  ·  Drag to pan  ·  Scroll to zoom';
+  mode==='measure'?'Click two points to measure · Esc to cancel':mode==='wire'?'Click to place · Double-click to finish · Esc to cancel':
+  editor?.selected?'Delete removes segment · Ctrl+Z undoes':'Drag sheets · Click to open · W draws a wire';
  $('#coords').hidden=!isDiagram();
  $('#zoom').hidden=view!=='editor';
  $('#page').textContent=view==='manager'?project.title:view==='pcb'?'3D GDS Viewer':'Sheet '+current.page+'/'+sheets.length;
 }
-function route(){
- const hash=location.hash.slice(1);
- const legacy=hash.replace(/^(report-)?proj-/,'');
- const aliases={'gds':'pcb/aceputerv2','gds-aceputer':'pcb/aceputer',root:'kicad',projects:'explorer/projects'};
- const target=Object.hasOwn(aliases,hash)?aliases[hash]:
-   projects.some(p=>p.id===legacy)?'report/'+legacy:hash;
+// The desktop owns URL history. Each project keeps its own editor state.
+function showPage(target){
  const [part,slug]=target.split('/');
  const selected=projects.find(p=>p.id===slug);
- const inProject=selected&&['project','schematic','pcb','report','resume','about'].includes(part);
  closeMenus();
  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
- if(!inProject){
-   pcShell.open(target);
-   return;
- }
  if(project!==selected)openProject(selected);
  current=sheetById(target)||sheets[0];
  view=part==='project'?'manager':part==='pcb'&&board?'pcb':'editor';
  if(part==='pcb'&&!board)current=sheetById(pathFor('report'));
  document.body.className=view;
- const title=project.title+' — '+({manager:'KiCad Project Manager',editor:'Schematic Editor',pcb:'PCB Editor'})[view];
  const inManager=view==='manager';
- const appIcon={manager:'icon_kicad',editor:'icon_eeschema',pcb:'icon_pcbnew'}[view];
- if(pcShell.workbench(hash,project,title,'icons/'+appIcon+'_48.png',inManager))return;
  $('#side-title').textContent=inManager?'Project Files':'Schematic Hierarchy';
  menus();
  const path=[];
@@ -168,7 +152,8 @@ function route(){
  if(narrow)treeOpen=false;
  mode='select';
  paper.dataset.tool=mode;
- diagram=null;
+ editor?.cancel();
+ pickup=cursor=null;
  drawing.hidden=view!=='editor'||current!==sheets[0];
  reading.hidden=view!=='editor'||!drawing.hidden;
  reading.classList.toggle('placeholder',!current.html);
@@ -188,7 +173,7 @@ function paint() {
   }
   const factor=scale*fit;
   paper.setAttribute('viewBox',[-tx/factor,-ty/factor,drawing.clientWidth/factor,drawing.clientHeight/factor].join(' '));
-  let step=30*factor;
+  let step=10*factor;
   while(step<6) step*=2;
   drawing.style.backgroundSize=step+'px '+step+'px';
   drawing.style.backgroundPosition=(tx-step/2)+'px '+(ty-step/2)+'px';
@@ -198,11 +183,10 @@ function resetView(){
   if(isDiagram()){
     const w=drawing.clientWidth, h=drawing.clientHeight;
     if(!w||!h) return;
-    const portrait=w/h<0.84;
-    if(!diagram||diagram.portrait!==portrait) {
-      diagram=schematic(current,sheets,portrait);
-      diagram.portrait=portrait;
+    if(!diagram) {
+      diagram=schematic(current,sheets);
       paper.innerHTML=diagram.svg;
+      editor=wireEditor(diagram,paper);
     }
     startPoint=null;
     $('#measurement').replaceChildren();
@@ -221,11 +205,7 @@ function zoomBy(mult,x=drawing.clientWidth/2,y=drawing.clientHeight/2) {
 }
 function run(id){
  if(id==='leave'){
-   pcShell.leaveProject();
-   showDie(null);
-   project=current=null;
-   view='desktop';
-   document.body.className='computer';
+   parent.pcShell.leaveProject(project.id);
    return;
  }
  if(id==='sidebar'||id==='filelist')treeOpen=!treeOpen;
@@ -236,7 +216,7 @@ function run(id){
    if(document.fullscreenElement)document.exitFullscreen();
    else document.documentElement.requestFullscreen().catch(()=>$('#message').textContent='Full screen is unavailable in this browser');
  }
- if(id==='copy')navigator.clipboard.writeText(location.href).then(()=>$('#message').textContent='Page link copied').catch(()=>$('#message').textContent=location.href);
+ if(id==='copy')navigator.clipboard.writeText(parent.location.href).then(()=>$('#message').textContent='Page link copied').catch(()=>$('#message').textContent=parent.location.href);
  if(id==='source')$('.github').click();
  if(id==='download'&&current.html){
    const a=document.createElement('a');
@@ -252,7 +232,14 @@ function run(id){
  }
  if(id in visible)visible[id]=!visible[id];
  if(id==='frame'&&scale===1)resetView();
- if(['select','measure'].includes(id)){
+ if(['undo','redo','delete'].includes(id)){
+   editor?.edit(id);
+   id='select';
+ }
+ if(['select','measure','wire'].includes(id)){
+   pickup=null;
+   editor?.cancel();
+   if(id==='wire')visible.wires=true;
    mode=id;
    startPoint=null;
    $('#measurement')?.replaceChildren();
@@ -261,9 +248,9 @@ function run(id){
  const target={manager:pathFor('project'),root:pathFor('schematic'),
    parent:current.parent||pathFor('project'),projects:pathFor('schematic'),reports:pathFor('report'),
    pcb:pathFor('pcb'),preview:pathFor('pcb'),back:sheets[current.page-2]?.id,forward:sheets[current.page]?.id}[id];
- if(target)location.hash=target;
+ if(target)parent.location.hash=target;
  if(id==='open'){
-   location.hash='explorer/open-project';
+   parent.location.hash='explorer/open-project';
    return;
  }
  if(id==='find'){
@@ -282,7 +269,11 @@ $('#finder input').oninput=()=>{
 };
 $('#finder input').onkeydown=e=>{if(e.key==='Enter')$('#finder nav a')?.click()};
 document.addEventListener('click',e=>{
- if(!pcShell.isActive())return;
+ const link=e.target.closest('a[href^="#"]');
+ if(link&&!e.defaultPrevented){
+   e.preventDefault();
+   parent.location.hash=link.getAttribute('href');
+ }
  closeMenus(e.target.closest('#menus summary')?.parentElement);
  if(e.target.closest('#finder a'))$('#finder').close();
  const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
@@ -290,15 +281,58 @@ document.addEventListener('click',e=>{
  if(narrow&&treeOpen&&!cmd&&(!e.target.closest('#side')||e.target.closest('a'))){treeOpen=false;sync()}
 });
 document.addEventListener('keydown',e=>{
- if(!pcShell.isActive()||e.defaultPrevented||$('dialog[open]')||e.altKey)return;
+ if(e.defaultPrevented||$('dialog[open]')||e.altKey)return;
  if(e.key==='Escape'&&$('#menus details[open]'))return closeMenus();
  const key=e.key.toLowerCase();
+ if(isDiagram()&&editor){
+   const ctrl=e.ctrlKey||e.metaKey;
+   if(ctrl&&['z','y'].includes(key)){
+     e.preventDefault();
+     if(editor.dragging||editor.routing)return run('select');
+     return run(key==='y'||e.shiftKey?'redo':'undo');
+   }
+   if(key==='escape'&&(mode!=='select'||editor.selected||editor.dragging))return run('select');
+   if(!ctrl&&cursor&&mode==='wire'&&editor.routing){
+     if(key==='k'){
+       if(editor.place(cursor,true))run('select');
+       return;
+     }
+     if(key==='/'){
+       e.preventDefault();
+       return editor.flip(cursor);
+     }
+   }
+   if(!ctrl&&cursor&&mode==='select'&&(key==='g'||key==='m')){
+     const part=paper.querySelector('[data-part]:hover');
+     if(part&&!editor.dragging){
+       e.preventDefault();
+       pickup=cursor;
+       editor.begin(+part.dataset.part,key==='m');
+       $('#message').textContent='Click to place · Esc to cancel';
+     }
+     return;
+   }
+   if(!ctrl&&key==='w'){
+     e.preventDefault();
+     if(mode!=='wire')run('wire');
+     if(cursor&&!editor.routing)editor.place(cursor);
+     return;
+   }
+   if(key==='delete'&&mode==='select'&&!editor.selected){
+     const hovered=paper.querySelector('[data-wire]:hover');
+     if(hovered)editor.select(+hovered.dataset.wire);
+   }
+   if((key==='delete'||key==='backspace')&&editor.selected){
+     e.preventDefault();
+     return run('delete');
+   }
+ }
  if(key==='escape'&&narrow&&treeOpen)return run('sidebar');
  if(key==='escape'&&view==='manager')return run('leave');
  if(key==='escape')return run(view==='pcb'?'manager':mode!=='select'?'select':'parent');
  if(e.target.closest('.die'))return;
  const action=e.ctrlKey||e.metaKey?key==='k'?'find':null:view==='editor'?
-   {home:'fit','+':'plus','=':'plus','-':'minus',g:'grid','?':'help'}[key]:key==='?'?'help':null;
+   {home:'fit','+':'plus','=':'plus','-':'minus','?':'help'}[key]:key==='?'?'help':null;
  if(action){e.preventDefault();run(action)}
 });
 const points = new Map();
@@ -315,7 +349,7 @@ function measure(p) {
   const a=startPoint;
   $('#measurement').innerHTML=`<path d="M${a.x} ${a.y}L${p.x} ${p.y}" stroke="#0087ff" fill="none" stroke-width="2"/>`+
     `<circle cx="${a.x}" cy="${a.y}" r="4" fill="#0087ff"/>`+
-    `<text x="${p.x+6}" y="${p.y-10}" class="note">${(distance(a,p)*.254).toFixed(2)} mm</text>`;
+    `<text x="${p.x+6}" y="${p.y-10}" class="note">${(distance(a,p)*297.0022/diagram.width).toFixed(2)} mm</text>`;
 }
 paper.addEventListener('wheel',e=>{
   e.preventDefault();
@@ -324,19 +358,34 @@ paper.addEventListener('wheel',e=>{
 },{passive:false});
 paper.onpointerdown=e=>{
   if(e.button>1) return;
+  if(pickup&&!e.button){
+    editor.drop();
+    pickup=null;
+    moved=true;
+    sync();
+    return;
+  }
   const p=local(e);
   points.set(e.pointerId,p);
   if(points.size===1) {
     origin=p;
     moved=false;
-  } else moved=true;
+    const part=e.target.closest('[data-part]');
+    if(!e.button&&part&&mode==='select')editor.begin(+part.dataset.part);
+  } else {
+    editor.cancel();
+    moved=true;
+  }
   // Capture on the original element so a stationary click still follows the sheet link.
   e.target.setPointerCapture(e.pointerId);
 };
 paper.onpointermove=e=>{
   const p=local(e), w=world(p);
-  $('#coords').textContent='X '+(w.x*.254).toFixed(2)+'   Y '+(w.y*.254).toFixed(2);
+  $('#coords').textContent='X '+(w.x*297.0022/diagram.width).toFixed(2)+'   Y '+(w.y*297.0022/diagram.width).toFixed(2);
   if(visible.cross){drawing.style.setProperty('--x',p.x+'px');drawing.style.setProperty('--y',p.y+'px');}
+  cursor=w;
+  if(pickup)return editor.move(w.x-pickup.x,w.y-pickup.y);
+  if(mode==='wire')editor.hover(w);
   if(startPoint) measure(w);
   const prev=points.get(e.pointerId);
   if(!prev) return;
@@ -344,6 +393,7 @@ paper.onpointermove=e=>{
   moved=true;
   points.set(e.pointerId,p);
   if(points.size===1) {
+    if(editor.dragging)return editor.move((p.x-origin.x)/(fit*scale),(p.y-origin.y)/(fit*scale));
     tx+=p.x-prev.x;
     ty+=p.y-prev.y;
     paint();
@@ -352,11 +402,32 @@ paper.onpointermove=e=>{
     zoomBy(distance(p,other)/Math.max(1,distance(prev,other)),other.x,other.y);
   }
 };
-paper.onpointerup=paper.onpointercancel=e=>points.delete(e.pointerId);
+paper.onpointerleave=()=>cursor=null;
+paper.onpointerup=e=>{
+  points.delete(e.pointerId);
+  if(!pickup&&editor.dragging)editor.drop();
+};
+paper.onpointercancel=e=>{
+  points.delete(e.pointerId);
+  pickup=null;
+  editor.cancel();
+};
+paper.oncontextmenu=e=>{
+  if(mode==='wire'||pickup){e.preventDefault();run('select')}
+};
 paper.addEventListener('click',e=>{
   if(!e.detail) return;
   if(moved||mode!=='select') e.preventDefault();
-  if(!moved&&mode==='measure'){
+  if(moved)return;
+  if(mode==='select'&&e.target.closest('.contact'))run('wire');
+  if(mode==='wire'){
+    e.preventDefault();
+    if(editor.place(world(local(e)),e.detail>=2))run('select');
+  }else if(mode==='select'){
+    const line=e.target.closest('[data-wire]');
+    editor.select(line?+line.dataset.wire:-1);
+    sync();
+  }else if(mode==='measure'){
     const p=world(local(e));
     if(startPoint) {measure(p); startPoint=null;}
     else {startPoint=p; measure(p);}
@@ -371,6 +442,12 @@ new ResizeObserver(([entry])=>{
   treeOpen=!narrow;
   if(current)sync();
 }).observe($('#workbench'));
-window.addEventListener('hashchange',route);
-route();
-new ResizeObserver(()=>{if(isDiagram())resetView()}).observe(drawing);
+document.addEventListener('pointerdown',()=>parent.pcShell.activate(project.id),true);
+showPage(parent.pcShell.pageFor(window));
+let previousSize='';
+new ResizeObserver(()=>{
+ if(!isDiagram()||!drawing.clientWidth||!drawing.clientHeight)return;
+ const size=drawing.clientWidth+'x'+drawing.clientHeight;
+ if(size!==previousSize)resetView();
+ previousSize=size;
+}).observe(drawing);

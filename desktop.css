@@ -158,7 +158,8 @@ body:not(.manager) :is(#hint,#axes),.manager #coords{display:none}
  #menus{height:32px;padding:0 3px;font-size:12px}
  #menus summary{padding:5px 6px}
  #menus details:nth-last-child(-n+3)>div{left:auto;right:0}
- #quick,#left,#right,#toolbar :is([data-cmd=reports],[data-cmd=projects],[data-cmd=reset],[data-cmd=back],[data-cmd=forward]),#toolbar i{display:none}
+ #right :is([data-cmd=parts],[data-cmd=projects],[data-cmd=find],i){display:none}
+ #quick,#left,#toolbar :is([data-cmd=reports],[data-cmd=projects],[data-cmd=reset],[data-cmd=back],[data-cmd=forward]),#toolbar i{display:none}
  #toolbar button{width:30px;--sz:22px}
  #path{padding:0 3px}
  .manager #desk{flex-direction:column;overflow:auto}

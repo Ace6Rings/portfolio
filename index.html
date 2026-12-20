@@ -1,59 +1,235 @@
-﻿<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Steven Xie — Schematic Editor</title>
-  <meta name="description" content="Steven Xie's engineering portfolio. Explore projects and build notes through a schematic.">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steven Xie — Student</title>
   <script>
     try {
       if (localStorage.getItem('portfolio-theme') === 'dark') document.documentElement.classList.add('dark');
     } catch {}
   </script>
-  <link rel="stylesheet" href="schematic.css">
-  <link rel="stylesheet" href="viewer/die.css?v=6">
-  <script defer src="reports.js"></script>
-  <script defer src="symbols.js"></script>
-  <script defer src="drawing.js"></script>
-  <script defer src="schematic.js"></script>
+  <link rel="stylesheet" href="viewer/die.css?v=6" />
   <script defer src="viewer/metal.js"></script>
   <script defer src="viewer/prisms.js?v=4"></script>
   <script defer src="viewer/layout.js?v=8"></script>
-  <script defer src="viewer/die.js?v=8"></script>
+  <script defer src="viewer/die.js?v=7"></script>
+  <meta name="description" content="A simple index of my engineering projects and build notes." />
+  <meta property="og:title" content="Steven Xie — Student" />
+  <meta property="og:description" content="A simple index of my engineering projects and build notes." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 24px 56px;
+      font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif;
+      font-size: 16px;
+      line-height: 1.65;
+      color: #171717;
+      background-color: #ffffff;
+    }
+    @media (min-width: 768px) {
+      body { padding: 40px 40px 64px; }
+    }
+    h1, h2, h3, h4, h5, h6 {
+      color: #000000;
+      line-height: 1.3;
+      margin-top: 0;
+    }
+    h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.35rem; margin-bottom: 0.75rem; }
+    h3 { font-size: 1.15rem; margin-bottom: 0.25rem; }
+    h4 { font-size: 1.05rem; margin-top: 1.25rem; margin-bottom: 0.4rem; }
+    h5 { font-size: 1rem; margin-top: 1rem; margin-bottom: 0.35rem; }
+    h6 { font-size: 0.95rem; margin-top: 0.85rem; margin-bottom: 0.3rem; }
+    a { color: #0000ee; text-decoration: underline; text-underline-offset: 2px; }
+    a:hover { color: #0000aa; }
+    a:visited { color: #551a8b; }
+    hr { border: 0; border-top: 1px solid #d4d4d4; margin: 1.5rem 0; }
+    hr.light { border-top: 1px solid #e5e5e5; margin: 1.5rem 0; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.5rem;
+      border-bottom: 1px solid #d4d4d4;
+      padding-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    .intro { padding: 2rem 0 1.25rem; }
+    .subtitle { color: #404040; margin-top: 0.25rem; margin-bottom: 0; }
+    .bio { margin-top: 1rem; max-width: 72ch; }
+    .contact-nav { margin-top: 1rem; font-size: 0.9rem; }
+    .section-block { padding: 0.5rem 0; }
+    .project-item { padding: 0.75rem 0; }
+    .meta {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      color: #525252;
+      margin-top: 0.15rem;
+      margin-bottom: 0.5rem;
+    }
+    .mono {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .muted { color: #525252; font-size: 0.95rem; }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border: 1px solid #d4d4d4; padding: 8px 12px; text-align: left; }
+    th { background-color: #f5f5f5; font-weight: 600; color: #000000; }
+    tr:hover td { background-color: #fafafa; }
+    .report-cta { font-weight: 600; }
+    .links { font-size: 0.9rem; margin-top: 0.75rem; }
+    details { margin: 0.75rem 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    summary:hover { text-decoration: underline; }
+    .report-summary { font-size: 1.25rem; color: #000000; margin-bottom: 0.75rem; }
+    .report-body { padding-top: 0.5rem; max-width: 74ch; }
+    .report-body h3 { font-size: 1.45rem; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+    .report-body h4 { font-size: 1.2rem; margin-top: 1.25rem; margin-bottom: 0.4rem; }
+    .report-body h5 { font-size: 1.05rem; margin-top: 1rem; margin-bottom: 0.35rem; }
+    .report-body h6 { font-size: 0.98rem; margin-top: 0.85rem; margin-bottom: 0.3rem; }
+    .report-topbar {
+      border-bottom: 1px solid #d4d4d4;
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+    .report-header p { max-width: 74ch; }
+    .notes-box {
+      border: 1px solid #d4d4d4;
+      background-color: #fafafa;
+      padding: 1rem;
+      margin: 1.25rem 0;
+      font-size: 0.9rem;
+    }
+    .notes-box h4 { margin-top: 0; font-size: 0.9rem; }
+    figure { margin: 1.25rem 0; max-width: 42rem; }
+    img {
+      max-width: 100%;
+      max-height: 480px;
+      width: auto;
+      height: auto;
+      border: 1px solid #d4d4d4;
+      background-color: #fafafa;
+      display: block;
+    }
+    figcaption { font-size: 0.8rem; color: #525252; margin-top: 0.35rem; }
+    pre {
+      background-color: #fafafa;
+      border: 1px solid #d4d4d4;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.875em;
+      background-color: #f5f5f5;
+      border: 1px solid #e5e5e5;
+      padding: 1px 4px;
+    }
+    pre code { background-color: transparent; border: 0; padding: 0; }
+    blockquote {
+      border: 1px solid #d4d4d4;
+      background-color: #fafafa;
+      padding: 10px 14px;
+      margin: 1rem 0;
+      font-style: italic;
+      max-width: 70ch;
+    }
+    .back-link { font-size: 0.9rem; }
+    .topbar .theme-switch {
+      margin-left: auto;
+      color: inherit;
+      border: 1px solid #bcc8c4;
+      border-radius: 4px;
+      background: transparent;
+      padding: 4px 9px;
+      font: inherit;
+      cursor: pointer;
+    }
+    html.dark { color-scheme: dark; background: #101615; }
+    .dark body { background: #101615; color: #d6e0dc; }
+    .dark :is(h1,h2,h3,h4,h5,h6,th,.report-summary) { color: #f1f6f4; }
+    .dark :is(.subtitle,.meta,.muted,figcaption) { color: #a7bbb4; }
+    .dark a { color: #8bdcc8; }
+    .dark a:visited { color: #c1b3f4; }
+    .dark a:hover { color: #c7fff1; }
+    .dark :is(.topbar,.report-topbar,hr,th,td,.theme-switch) { border-color: #364843; }
+    .dark :is(th,tr:hover td,.notes-box,pre,blockquote,code,img) {
+      background-color: #182320;
+      border-color: #364843;
+    }
+    .dark pre code { background: transparent; }
+    [hidden] { display: none !important; }
+  </style>
+  <noscript>
+    <style>#reports { display: block !important; }</style>
+  </noscript>
 </head>
 <body>
-  <header class="chrome">
-    <div id="menubar">
-      <a href="#root" id="logo" title="Root sheet" aria-label="Root sheet"></a>
-      <div id="menus"></div>
-      <strong id="caption">Steven Xie — Schematic Editor</strong>
-      <button type="button" class="theme-switch" aria-label="Dark mode" aria-pressed="false" id="theme"></button>
-    </div>
-    <div id="toolbar" role="toolbar" aria-label="Schematic tools">
-      <div id="tools"></div>
-      <nav id="path" aria-label="Sheet path"></nav>
-    </div>
+  <header class="topbar">
+    <nav aria-label="Primary navigation">
+      <a href="#projects">Projects</a> &nbsp;&nbsp;&nbsp; <a href="#index">Index</a> &nbsp;&nbsp;&nbsp; <a href="#gds">3D GDS</a>
+    </nav>
+    <button type="button" class="theme-switch" aria-label="Dark mode" aria-pressed="false">Dark mode</button>
   </header>
-  <div id="workspace">
-    <aside id="sidebar" aria-label="Sheet navigation">
-      <div class="panel-title">Hierarchy<button data-cmd="hierarchy" title="Close hierarchy" aria-label="Close hierarchy">×</button></div>
-      <nav id="tree" aria-label="Sheet hierarchy"></nav>
-      <section id="properties">
-        <div class="panel-title">Properties</div>
-        <dl></dl>
+
+  <main id="top">
+    <div id="main-view">
+      <section class="intro">
+        <h1>Steven Xie</h1>
+        <p class="subtitle">Student</p>
+        <p class="bio">A simple index of my engineering projects and build notes.</p>
+        
       </section>
-    </aside>
-    <main id="workarea">
-      <div id="drawing">
-        <svg id="paper" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Interactive schematic"></svg>
-      </div>
-      <section id="reading" hidden>
-        <article>
-          <div class="report-title">
-            <h1></h1>
-            <button id="jump" hidden>Read write-up ↓</button>
-          </div>
-          <div id="gds" hidden>
+      <hr />
+
+      <section id="index" class="section-block">
+        <h2>Project Index (2)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 6rem;">Year</th>
+                <th style="width: 14rem;">Project</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <td class="mono">2026</td>
+              <td><a href="#proj-aceputerv2">AceputerV2</a></td>
+              <td>16 bit cpu 32 bit wide ISA with CORDIC Accelerator.</td>
+            </tr>
+            <tr>
+              <td class="mono">2026</td>
+              <td><a href="#proj-aceputer">Aceputer</a></td>
+              <td>8 bit computer for CEC</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <hr />
+      <section id="projects" class="section-block">
+        <h2>Engineering Projects</h2>
+      <article id="proj-aceputerv2" class="project-item">
+        <h3>AceputerV2</h3>
+        <p class="meta">2026</p>
+        <p>16 bit cpu 32 bit wide ISA with CORDIC Accelerator.</p>
+        <div id="gds">
           <figure class="die" aria-label="AceputerV2 interactive 3D GDS viewer">
             <img src="viewer/aceputerv2-preview.webp" alt="AceputerV2 die layout with four SRAM blocks" />
             <canvas hidden tabindex="0" aria-label="AceputerV2 die. Use arrow keys to rotate, Shift and arrows to pan, plus or minus to zoom, and Home to reset."></canvas>
@@ -127,37 +303,458 @@
               <button type="button" data-action="in" aria-label="Zoom in">+</button>
             </div>
           </figure>
-          </div>
-          <div id="body-copy" tabindex="-1"></div>
-        </article>
+        </div>
+        <p class="links"><a href="#report-proj-aceputerv2" class="report-cta">Read Full Write-Up / Report &rarr;</a> &middot; <a href="https://github.com/Ace6Rings/AceputerV2" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
+      </article>
+      <hr class="light" />
+      <article id="proj-aceputer" class="project-item">
+        <h3>Aceputer</h3>
+        <p class="meta">2026</p>
+        <p>8 bit computer for CEC</p>
+        
+        
+        <p class="links"><a href="#report-proj-aceputer" class="report-cta">Read Full Write-Up / Report &rarr;</a> &middot; <a href="https://github.com/Ace6Rings/Aceputer" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
+      </article>
       </section>
-    </main>
-    <div id="rail" role="toolbar" aria-label="Drawing tools"></div>
-  </div>
-  <footer id="status">
-    <span id="message" aria-live="polite"></span>
-    <span id="coords">X 0.00 &nbsp; Y 0.00</span>
-    <span id="zoom"></span>
-    <span id="pitch">Grid 2.54 mm</span>
-    <span id="page"></span>
-  </footer>
-  <dialog id="finder" class="popup">
-    <form method="dialog"><strong>Open sheet</strong><button aria-label="Close">×</button></form>
-    <input type="search" placeholder="Find a sheet…" aria-label="Find a sheet" autocomplete="off">
-    <nav></nav>
-  </dialog>
-  <dialog id="help" class="popup">
-    <form method="dialog"><strong>Using the schematic</strong><button aria-label="Close">×</button></form>
-    <p>Click a sheet or choose it in the hierarchy. Open Projects to read the write-ups. AceputerV2 also includes an interactive 3D chip viewer.</p>
-    <p>Drag the paper to pan. Scroll or pinch to zoom. Use the ruler to measure between two points on the drawing.</p>
-    <dl>
-      <dt>Find a sheet</dt><dd>Ctrl + K</dd>
-      <dt>Parent sheet</dt><dd>Esc</dd>
-      <dt>Zoom in / out</dt><dd>+ / −</dd>
-      <dt>Fit to window</dt><dd>Home</dd>
-      <dt>Toggle grid</dt><dd>G</dd>
-    </dl>
-  </dialog>
+    </div>
+
+    <section id="reports" hidden>
+      <article id="report-proj-aceputerv2" class="report-entry">
+        <div class="report-topbar">
+          <a href="#index">&larr; Back to Project Index</a>
+        </div>
+        <header class="report-header">
+          <h1>AceputerV2</h1>
+          <p class="meta">2026</p>
+          <p>16 bit cpu 32 bit wide ISA with CORDIC Accelerator.</p>
+          <p class="links"><a href="https://github.com/Ace6Rings/AceputerV2" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
+        </header>
+        <div id="report-die"></div>
+        <hr />
+        <details class="report-details" open>
+          <summary class="report-summary">Write-Up / Report</summary>
+          <div class="report-body">
+<p><img src="https://github.com/Ace6Rings/AceputerV2/workflows/gds/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/AceputerV2/workflows/docs/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/AceputerV2/workflows/test/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/AceputerV2/workflows/fpga/badge.svg" alt="" loading="lazy" /></p>
+<h3>INTRODUCTION</h3>
+<h5>WHAT IS THIS PROJECT?</h5>
+<p>AceputerV2 is a direct upgrade from AceputerV1. It features a 32 bit wide ISA, and specifically built to include accelerators like a CORDIC accelerator. Overall, the code quality is higher and split into more modules, which can be used in future cpus.</p>
+<p>Essentially, this CPU will be the foundation of more specialized projects that I may do in verilog.</p>
+<h3>SPECS</h3>
+<p>This CPU uses a SRAM macro, the <a href="https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724" target="_blank" rel="noopener noreferrer">repository</a> is/will also be linked in the resources tab.</p>
+<p>It has 256 cells, and each cell is a byte long.</p>
+<p>This CPU has a 32 bit wide instruction and 16 bit datapath. This CPU focuses on modularity (unlike v1) and is generally an improvement in every respect compared to v1.</p>
+<h5>Features</h5>
+<p>CORDIC Accelerator capable of performing trig functions, multiplication, and division in 16 cycles, and polar conversion in 32 cycles.</p>
+<p>QSPI programming</p>
+<p>16 general purpose registers</p>
+<p>1KB of RAM</p>
+<h4>Instruction Format (32-bit)</h4>
+<p><code>[31:30]</code> <strong>OPCODE</strong> | <code>[29:26]</code> <strong>SUB_OPCODE</strong> | <code>[25:22]</code> <strong>RD / COND</strong> | <code>[21:18]</code> <strong>RS1</strong> | <code>[17:14]</code> <strong>RS2</strong> | <code>[13:0]</code> <strong>IMM14</strong></p>
+<ul>
+  <li><strong>Register File:</strong> 16 &times; 16-bit registers (<code>R0</code>&ndash;<code>R15</code>), where <code>R0</code> is hardwired to <code>0</code> (read-only).</li>
+  <li><strong>Immediate Extension:</strong> <code>imm16 = {2&#39;b00, instruction[13:0]}</code> (14-bit unsigned, zero-extended to 16 bits).</li>
+  <li><strong>Flags (<code>{V, C, N, Z}</code>):</strong> Updated by <code>OP_ALU</code> (<code>2&#39;b01</code>) and <code>OP_ALUI</code> (<code>2&#39;b10</code>) instructions.</li>
+</ul>
+<h4>OPCODES</h4>
+<h5>Control / Memory / I/O (<code>OPCODE [31:30] = 2&#39;b00</code>)</h5>
+<div class="table-wrap"><table>
+  <thead><tr><th>Instruction</th><th>OPCODE</th><th>SUB</th><th>RD/COND</th><th>RS1</th><th>RS2</th><th>DATA / ADDRESS / NOTES</th></tr></thead>
+  <tbody>
+    <tr><td>NOP</td><td><code>2&#39;b00</code></td><td><code>4&#39;h0</code></td><td>NONE</td><td>NONE</td><td>NONE</td><td>No operation</td></tr>
+    <tr><td>LDI</td><td><code>2&#39;b00</code></td><td><code>4&#39;h1</code></td><td><code>[25:22]</code></td><td>NONE</td><td>NONE</td><td><code>[13:0]</code> (<code>R[rd] = imm16</code>)</td></tr>
+    <tr><td>LOAD</td><td><code>2&#39;b00</code></td><td><code>4&#39;h2</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td>NONE</td><td><code>[13:0]</code> (<code>R[rd] = SRAM16[R[rs1]+imm14]</code>)</td></tr>
+    <tr><td>STORE</td><td><code>2&#39;b00</code></td><td><code>4&#39;h3</code></td><td>NONE</td><td><code>[21:18]</code></td><td><code>[17:14]</code></td><td><code>[13:0]</code> (<code>SRAM16[R[rs1]+imm14] = R[rs2]</code>)</td></tr>
+    <tr><td>BRANCH</td><td><code>2&#39;b00</code></td><td><code>4&#39;h4</code></td><td><code>[25:22]</code> (COND)</td><td>NONE</td><td>NONE</td><td><code>[13:0]</code> (14-bit absolute target PC)</td></tr>
+    <tr><td>JAL</td><td><code>2&#39;b00</code></td><td><code>4&#39;h5</code></td><td><code>[25:22]</code></td><td>NONE</td><td>NONE</td><td><code>[13:0]</code> (<code>R[rd]=PC+1; PC=PC+imm16</code>)</td></tr>
+    <tr><td>JALR</td><td><code>2&#39;b00</code></td><td><code>4&#39;h6</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td>NONE</td><td><code>[13:0]</code> (<code>R[rd]=PC+1; PC=R[rs1]+imm16</code>)</td></tr>
+    <tr><td>HALT</td><td><code>2&#39;b00</code></td><td><code>4&#39;h7</code></td><td>NONE</td><td>NONE</td><td>NONE</td><td>Halt CPU</td></tr>
+    <tr><td>OUT</td><td><code>2&#39;b00</code></td><td><code>4&#39;h8</code></td><td>NONE</td><td><code>[21:18]</code></td><td><code>[17:14]</code></td><td>QSPI TX <code>{R[rs2], R[rs1]}</code> (32-bit)</td></tr>
+    <tr><td>MOV</td><td><code>2&#39;b00</code></td><td><code>4&#39;h9</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td>NONE</td><td>NONE (<code>R[rd] = R[rs1]</code>)</td></tr>
+  </tbody>
+</table></div>
+<h5>ALU (<code>OPCODE [31:30] = 2&#39;b01</code>) &amp; ALUI (<code>OPCODE [31:30] = 2&#39;b10</code>)</h5>
+<ul>
+  <li><strong><code>OP_ALU</code> (<code>2&#39;b01</code>):</strong> <code>val2 = R[rs2]</code> (<code>[17:14]</code>), <code>IMM = NONE</code></li>
+  <li><strong><code>OP_ALUI</code> (<code>2&#39;b10</code>):</strong> <code>val2 = {2&#39;b00, imm14}</code> (<code>[13:0]</code>), <code>RS2 = NONE</code></li>
+</ul>
+<div class="table-wrap"><table>
+  <thead><tr><th>Instruction</th><th>SUB</th><th>RD</th><th>RS1</th><th>Operand B (<code>OP_ALU</code> / <code>OP_ALUI</code>)</th><th>Operation (<code>val1 = R[rs1]</code>)</th></tr></thead>
+  <tbody>
+    <tr><td>ADD</td><td><code>4&#39;h0</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 + val2</code></td></tr>
+    <tr><td>ADC</td><td><code>4&#39;h1</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 + val2 + C</code></td></tr>
+    <tr><td>SUB</td><td><code>4&#39;h2</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 - val2</code></td></tr>
+    <tr><td>CMP</td><td><code>4&#39;h3</code></td><td>NONE</td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td>Flags only (<code>val1 - val2</code>)</td></tr>
+    <tr><td>AND</td><td><code>4&#39;h4</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 &amp; val2</code></td></tr>
+    <tr><td>OR</td><td><code>4&#39;h5</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 | val2</code></td></tr>
+    <tr><td>XOR</td><td><code>4&#39;h6</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 ^ val2</code></td></tr>
+    <tr><td>NOT</td><td><code>4&#39;h7</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td>NONE</td><td><code>R[rd] = ~val1</code></td></tr>
+    <tr><td>SHL</td><td><code>4&#39;h8</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 &lt;&lt; val2</code></td></tr>
+    <tr><td>SHR</td><td><code>4&#39;h9</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = val1 &gt;&gt; val2</code></td></tr>
+    <tr><td>ASR</td><td><code>4&#39;hA</code></td><td><code>[25:22]</code></td><td><code>[21:18]</code></td><td><code>[17:14]</code> / <code>[13:0]</code></td><td><code>R[rd] = $signed(val1) &gt;&gt;&gt; val2</code></td></tr>
+  </tbody>
+</table></div>
+<p>Note: <code>OPCODE = 2&#39;b11</code> is reserved for <code>OP_ACCEL</code></p>
+<h5>Branch Condition Codes (<code>COND [25:22]</code> for <code>BRANCH</code>)</h5>
+<div class="table-wrap"><table>
+  <thead><tr><th>Code</th><th>Mnemonic</th><th>Condition</th><th>Code</th><th>Mnemonic</th><th>Condition</th></tr></thead>
+  <tbody>
+    <tr><td><code>4&#39;h0</code></td><td>EQ</td><td><code>Z == 1</code></td><td><code>4&#39;h8</code></td><td>HI</td><td><code>C == 1 &amp;&amp; Z == 0</code></td></tr>
+    <tr><td><code>4&#39;h1</code></td><td>NE</td><td><code>Z == 0</code></td><td><code>4&#39;h9</code></td><td>LS</td><td><code>C == 0 || Z == 1</code></td></tr>
+    <tr><td><code>4&#39;h2</code></td><td>CS</td><td><code>C == 1</code></td><td><code>4&#39;hA</code></td><td>LT</td><td><code>(N ^ V) == 1</code></td></tr>
+    <tr><td><code>4&#39;h3</code></td><td>CC</td><td><code>C == 0</code></td><td><code>4&#39;hB</code></td><td>GE</td><td><code>(N ^ V) == 0</code></td></tr>
+    <tr><td><code>4&#39;h4</code></td><td>MI</td><td><code>N == 1</code></td><td><code>4&#39;hC</code></td><td>GT</td><td><code>Z == 0 &amp;&amp; (N ^ V) == 0</code></td></tr>
+    <tr><td><code>4&#39;h5</code></td><td>PL</td><td><code>N == 0</code></td><td><code>4&#39;hD</code></td><td>LE</td><td><code>Z == 1 || (N ^ V) == 1</code></td></tr>
+    <tr><td><code>4&#39;h6</code></td><td>VS</td><td><code>V == 1</code></td><td><code>4&#39;hE</code></td><td>AL</td><td>Always</td></tr>
+    <tr><td><code>4&#39;h7</code></td><td>VC</td><td><code>V == 0</code></td><td></td><td></td><td></td></tr>
+  </tbody>
+</table></div>
+<p>You may notice that there is a clear difference between V1 and V2. In V2, the opcodes are really 6 bits long. The first 2 bits are &quot;catagory bits&quot; which is just there for organization purposes. The subsequent 4 bits is the subopcode, which tells either the alu or the core to do stuff. You can see what it exactly does from the md thingy above.</p>
+<h3>Modules</h3>
+<h4>Top Module</h4>
+<p>The top module is &quot;project.v&quot; under the source folder.</p>
+<p>There isn&#39;t much to say about the top module. It connects all its submodules together, and also handles the programming.</p>
+<h4>Core16</h4>
+<p>This module is responsible for state transitioning for the entire cpu (mostly).</p>
+<p>The instruction is decoded in the control unit, and basic operations are done in &quot;alu.v&quot;</p>
+<p>All operations in the CPU are done by flags. The control unit raises flags, and all modules (that does computation) uses those flags to perform operations. This means that it is independent of the instruction itself, which helps with modularization.</p>
+<h5>Control Unit</h5>
+<p>This is where the instruction is decoded. Everything is combinational, so there are no states.</p>
+<h5>ALU</h5>
+<p>Basic operations (like add, subtract, etc.) are done here, and it is also controlled by flags. It is important to note that the ALU will always compute some value, it is up to Core16 to decide if it wants those values.</p>
+<h5>Cordic Accelerator</h5>
+<p>This is where more advanced operations are done. Likewise, it is also controlled by flags from the control unit. Currently, it only supports linear and circular modes. Hyperbolic mode will be added later in the interest of time (I needed to meet a deadline)</p>
+<h4>QSPI</h4>
+<p>This is where the CPU inputs and outputs stuff. There is nothing else to say here.</p>
+<h4>SRAM Wrapper</h4>
+<p>This is where it combines all four sram instances into one module, and it is responsible to concatenate its outputs for both reading the instructions and also store/load program values.</p>
+<h3>Waveforms</h3>
+<p>Some cool waveforms to look at</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/b6d93a97-0ad6-43bd-9fee-60b3a6887f5c" alt="Screenshot 2026-12-11 232954" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 232954</figcaption>
+</figure>
+<p>This shows that QSPI is working.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/19ac6e92-af9d-4ec6-b370-85ddced154bc" alt="Screenshot 2026-12-11 233056" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 233056</figcaption>
+</figure>
+<p>Some alu operations.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/9f50f1c0-7925-46f9-bb4c-4dfbd2842aac" alt="Screenshot 2026-12-11 233346" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 233346</figcaption>
+</figure>
+<p>The cordic accelerator working. You can see that en is on for 1 cycle, it waits for 16 cycles, then out is held high and theres an output.</p>
+<h3>Test</h3>
+<p>Like v1, there is a big helper code thingy. I derived some of the code from there and added stuff that is relevant to this cpu.</p>
+<h5>Storing and outputting</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/5d1100fd-1724-4479-9926-25fec22e803b" alt="Screenshot 2026-12-11 230401" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230401</figcaption>
+</figure>
+<h5>Branching</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/70787ee9-dee7-4ed5-a76a-8908845091e5" alt="Screenshot 2026-12-11 230411" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230411</figcaption>
+</figure>
+<h5>Memory testing</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/577dfa10-abbe-4023-83da-e7fa59f696de" alt="Screenshot 2026-12-11 230423" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230423</figcaption>
+</figure>
+<p>The entire code is too big to show since the repl window is very small. But the test cases do work.</p>
+<h5>Cordic (trig)</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/9c6d83aa-1915-43dd-84aa-8c30e523782b" alt="Screenshot 2026-12-11 230436" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230436</figcaption>
+</figure>
+<h5>Cordic (linear)</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/851f9c24-86df-477b-9f84-22182cbbd798" alt="Screenshot 2026-12-11 230445" loading="lazy" />
+  <figcaption>Screenshot 2026-12-11 230445</figcaption>
+</figure>
+<p>Same thing as memory testing, but it does work correctly.</p>
+<h3>Future developments</h3>
+<p>Optimize silicon space</p>
+<p>Add hyperbolic capabilities to the Cordic Accelerator</p>
+<p>Maybe add a gpu?</p>
+          </div>
+        </details>
+        <hr />
+        <p class="back-link"><a href="#index">&larr; Back to Project Index</a></p>
+      </article>
+      <article id="report-proj-aceputer" class="report-entry">
+        <div class="report-topbar">
+          <a href="#index">&larr; Back to Project Index</a>
+        </div>
+        <header class="report-header">
+          <h1>Aceputer</h1>
+          <p class="meta">2026</p>
+        <p>8 bit computer for CEC</p>
+        <p class="links"><a href="https://github.com/Ace6Rings/Aceputer" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
+        </header>
+        <hr />
+        <details class="report-details" open>
+          <summary class="report-summary">Write-Up / Report</summary>
+          <div class="report-body">
+<p><img src="https://github.com/Ace6Rings/Aceputer/workflows/gds/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/Aceputer/workflows/docs/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/Aceputer/workflows/test/badge.svg" alt="" loading="lazy" /> <img src="https://github.com/Ace6Rings/Aceputer/workflows/fpga/badge.svg" alt="" loading="lazy" /></p>
+<h3>INTRODUCTION</h3>
+<h5>WHAT IS THIS PROJECT?</h5>
+<p>Aceputer is a simple 8 bit CPU using 16 bit wide instructions. I made this project to further my understanding of how CPUs work and also because I find computers fascinating.</p>
+<p>This is my first project written in verilog and also my first cpu. I also have limited coding experience, so there&#39;s that too.</p>
+<p>This project was initially built in one big module, you can see that in the commits history before the merge on 11/27. Now, it is split into three different modules. One top module with all the actual logic, a QSPI module (didn&#39;t exist before the merge in the main branch), and a SRAM controller module. More details later.</p>
+<p>This is sponsored by Hackclub ASIC (a program that helps teens to manufacture their own chips through TinyTapeout) and made for Stuy CEC (Computer Engineering Club)</p>
+<p>Note: to avoid rambling, the things I will be discussing will be more conceptual rather than saying more specific things about how the code works. I think I did a pretty good job at commenting the code, so just look at that. This also means that the explanations of the cpu, including the tests and explanation of the waveform is simplified for clarity&#39;s sake.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/0e126025-125c-4f87-87eb-575285621acd" alt="gds_render" loading="lazy" />
+  <figcaption>gds_render</figcaption>
+</figure>
+<h3>SPECS</h3>
+<p>This CPU uses a SRAM macro, the <a href="https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724" target="_blank" rel="noopener noreferrer">repository</a> is/will also be linked in the resources tab. It has 256 cells, and each cell is a byte long.</p>
+<p>This CPU features a QSPI module, a custom SRAM controller that is made specifically to the CPU&#39;s architecture, and some speed optimizations such as prefetching instructions.</p>
+<h4>OPCODES</h4>
+<div class="table-wrap"><table>
+  <thead><tr><th>Instruction</th><th>OPCODE</th><th>RD</th><th>RS1</th><th>RS2</th><th>DATA/ADDRESS/ETC.</th></tr></thead>
+  <tbody>
+    <tr><td>OUT</td><td>[15:12]</td><td>NONE</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>ADD</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>[0] (carry select)</td></tr>
+    <tr><td>SUB</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>ADDI</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:1] (8-bit immediate)</td></tr>
+    <tr><td>STORE</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:1] (8-bit SRAM addr)</td></tr>
+    <tr><td>LOAD</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:1] (8-bit SRAM addr)</td></tr>
+    <tr><td>SHL</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>NONE</td></tr>
+    <tr><td>SHR</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>NONE</td></tr>
+    <tr><td>LDI</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:1] (8-bit immediate)</td></tr>
+    <tr><td>XOR</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>MOV</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>NONE</td><td>NONE</td></tr>
+    <tr><td>COMP</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>AND</td><td>[15:12]</td><td>[11:9]</td><td>[8:6]</td><td>[5:3]</td><td>NONE</td></tr>
+    <tr><td>JZ</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:2] (7-bit PC)</td></tr>
+    <tr><td>JNZ</td><td>[15:12]</td><td>[11:9]</td><td>NONE</td><td>NONE</td><td>[8:2] (7-bit PC)</td></tr>
+    <tr><td>HALT</td><td>[15:12]</td><td>NONE</td><td>NONE</td><td>NONE</td><td>NONE</td></tr>
+  </tbody>
+</table></div>
+<p>The instructions are pretty straight forward. Each opcode takes the 4 most significant bits, then RD (destination register), and rs1/rs2 (source registers) take 3 bits each. Some opcodes don&#39;t have source registers, and instead uses [8:1] as part of the computation. For ADDI, it was supposed to have a RD and one RS, but i didn&#39;t have enough space, so RD and RS is the same.</p>
+<p>ADD also have a carry option, which is enabled by the least significant bit of the instruction.</p>
+<p>This CPU does not have a full sign, carry, zero, etc flags because I didn&#39;t have enough time to implement it.</p>
+<p>Lastly, there is one specialish features in this CPU, prefetching. To optimize the speed of the CPU, I put in two instruction registers, both 16 bits wide. Instruction_reg[0] is the instruction that the CPU actually executes, and instruction_reg[1] is the next instruction. Instruction_reg[1] updates while the cpu is executing the current instruction so that when it completes, the next instruction is already ready to be moved into instruction_reg[0] to be executed. There are some limitations, such as it still being pretty slow and that it cannot prefetch while the current instruction does anything with the RAM (since the instructions and the general memory pool comes from the same place)</p>
+<h3>Modules</h3>
+<h4>Top Module</h4>
+<p>The top module is &quot;project.v&quot; under the source folder.</p>
+<p>Since this CPU started off as just one big module, I didn&#39;t have an actual top module that connects everything cleanly like how I was supposed to. But since there isn&#39;t much going on, I think its fine.</p>
+<h5>Finite State machine</h5>
+<p>It is built around one finite state machine with 7 states: PROGRAM, EXECUTE, HALT, MEM_WAIT, OUTPUT, PROGRAM_WRITE, and PROGRAM_READ.</p>
+<p>PROGRAM: state where the CPU is currently being programmed. In this version, PROGRAM is just a state where it configures a bunch of stuff before it hands it to PROGRAM_WRITE (I&#39;m not going to be super specific since you could just look at the code, hopefully you can read it). The last instruction MUST be a HALT instruction, meaning that it stops the CPU. I used to have it display the output register, but that job is done by OP_OUT now.</p>
+<p>EXECUTE: Does the computation. Importantly, whether the CPU actually does anything is determined by the &quot;instruction_complete&quot; register so that the cpu doesn&#39;t execute the same instruction twice while it is still fetching the next instruction.</p>
+<p>HALT: it just does nothing</p>
+<p>MEM_WAIT: It is when the cpu waits for the sram controller to finish getting the relevant data and send it to the top module.</p>
+<p>OUTPUT: outputs whatever the cpu wants. Though it does not support outputing more than 16 bits of data in one instruction.</p>
+<p>PROGRAM_WRITE: writing the program to the SRAM. Basically the top module takes the 16 bit instruction from the QSPI module, tells the sram controller that it has the 16 bit instruction ready for writing. Once the sram controller is ready for the request, it writes and the top module takes the next 16 bit instruction. Once a halt instruction is detected, it enters program read.</p>
+<p>PROGRAM_READ: Reads the first instruction, after that, the prefetcher logic does the rest.</p>
+<h4>QSPI</h4>
+<p>QSPI is pretty straight forward. It receives four bits at a time during programming. The four bits are put into a register that shifts by four for every new nibble. Once it is full, the word_valid flag is raised and the cpu can then take that data. The cpu gives back an ack signal, which tells it to start loading the next instruction.</p>
+<h4>SRAM Controller</h4>
+<p>The SRAM Controller have its own finite state machine.</p>
+<p>READ_WAIT: Wait for the sram to return the requested byte</p>
+<p>READ_CAPTURE: Takes the outputted byte</p>
+<p>WRITE: Writes stuff</p>
+<p>IDLE: does nothing</p>
+<p>RESP_WAIT: Once the sram have the data, it waits for the cpu to take that value before returning to IDLE.</p>
+<p>The states might seem to be simple (or at least its description is). But that is because the real things are done by the req_type, or request type. The CPU always send a 2 bit wide signal that tells the SRAM Controller what kind of request it is.</p>
+<p>READ_BYTE</p>
+<p>WRITE_BYTE</p>
+<p>READ_WORD</p>
+<p>WRITE_WORD</p>
+<p>It is important to note that state transitions are done completely sequentially. The IDLE state does all of the state transitioning logic and also enables SRAM read/write. This is to make the code cleaner (albeit slower, prolly). I tried to optimize this, and I think it worked pretty well.</p>
+<h3>TESTS</h3>
+<h4>QSPI</h4>
+<h5>QSPI MOSI</h5>
+<p>(ignore the miso lol)</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/79678626-e517-45b1-9dba-f17b8b917747" alt="qspi_waves_real" loading="lazy" />
+  <figcaption>qspi_waves_real</figcaption>
+</figure>
+<p>This is pretty straight forward.</p>
+<p>Look at the MOSI signal (3rd one from the top). We can see that there are 4 signals before the &quot;word_valid&quot; and &quot;ack&quot; signal pulls high. That is because 4 signals make a full 16 bit instruction (cuz 4 * 4 is 16). ACK is pulled high with word_valid because ACK is determined combinationally in the top module. You can look at the code for more details.</p>
+<p>Take notice of the RX_counter. It also updates four times (as expected), and pulls word_valid high (as expected) aswell.</p>
+<p>Notice how the req_rdy pulls low for a few cycles before it goes up again. That is the sram writing to memory, which is also expected behavior.</p>
+<h5>QSPI MISO</h5>
+<p>MISO will have two waveforms to look at. The first one is just a regular output.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/4cb80c1f-5659-444b-98eb-319a32d98bc1" alt="qspi_waves_real_out" loading="lazy" />
+  <figcaption>qspi_waves_real_out</figcaption>
+</figure>
+<p>Note: there is a rx counter getting triggered because it always triggers when !cs, !word_valid, and !req_out are all true. It is harmless for this application since the cpu would&#39;ve been out of the program state (mosi only matters during programming). Note also exists in the code.</p>
+<p>Like MOSI, this is also pretty straight forward. req_out is pulled high when the cpu is in the output state, and receives a 16 bit word to output (not in the waveform for clarity&#39;s sake). Then, the tx counter increments, and miso start working. Pretty simple!</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/be24955f-c415-44c3-b316-13176d3bfd24" alt="qspi_out_consecutive" loading="lazy" />
+  <figcaption>qspi_out_consecutive</figcaption>
+</figure>
+<p>State 100 means output, while state 001 means execute.</p>
+<p>This test isn&#39;t so much more different than the last one. This time, the cpu have two consecutive output instructions. Notice that MISO sends two signals each time after every output state, and qspi_dat_sent is pulled high at the end. The PC doesn&#39;t increment by one because it is jumping.</p>
+<h4>RAM</h4>
+<h5>Read</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/856e0eb0-18ae-48e9-a523-f9d31bac850d" alt="ram_read" loading="lazy" />
+  <figcaption>ram_read</figcaption>
+</figure>
+<p>The image might look overwhelming, but it isn&#39;t so bad. Lets start at the very beginning (left of the red line). The state is 100, which is IDLE. Remember that the IDLE state handles most of the state transitions, requests data for the first byte, and switches the state to the relevant one. Here, we are looking at reading ram.</p>
+<p>Notice that the states follow a common pattern: It starts at IDLE, then READ_WAIT, then READ_CAPTTURE, then RESP_WAIT, then it goes back to IDLE. Note: currently, for reading, resp_wait actually doesn&#39;t do much because it auto acknowledges in the top module. It is just there ig.</p>
+<p>Notice how sram_out combines the two signals of sram_dout, and on the same edge, out_rdy is pulled high. This is done again and again!</p>
+<h5>Write</h5>
+<figure>
+  <img src="https://github.com/user-attachments/assets/d17b96e1-53fd-4a23-b893-2851e3b6a645" alt="ram_write" loading="lazy" />
+  <figcaption>ram_write</figcaption>
+</figure>
+<p>Now that you have some idea how read works, write should also come naturally. req_valid and req_valid are both high on the red line, which initiates a write. On the next edge, sram_addr, sram_din (data in), and sram_wdata_reg are all updated. Notice how the two signals of sram_din is the same as req_wdata_reg? Thats because the data are latched into that register, which is then split apart and updated in two clock cycles. when it is done, it transitions to resp_wait, then idle. The cycle repeats beautifully (imo).</p>
+<h3>FPGA Tests</h3>
+<p>Note: The test file in under FPGATest (its not under test because I don&#39;t want to break anything accidentally)</p>
+<p>To see if my cpu works on a FPGA, we will use some simple test cases (one for each opcode)</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/1094abf8-f0db-4c7c-80ae-54ce54c4b8c2" alt="test1" loading="lazy" />
+  <figcaption>test1</figcaption>
+</figure>
+<p>This test just concatenates two registers. Looks like it works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/dec8144e-40b3-42f3-a8ac-cfd1ebfd216c" alt="test2" loading="lazy" />
+  <figcaption>test2</figcaption>
+</figure>
+<p>This one is 10 + 25. As you can see, it works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/2cd18db1-a858-4835-a914-f7785aaeb1e5" alt="Screenshot 2026-11-28 221342" loading="lazy" />
+  <figcaption>Screenshot 2026-11-28 221342</figcaption>
+</figure>
+<p>40 - 12. It works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/b0f965de-45b9-45b9-9a8a-77b3e34e7b51" alt="test4" loading="lazy" />
+  <figcaption>test4</figcaption>
+</figure>
+<p>20 + 6. Works aswell.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/3cd11122-f59f-4d22-bb1b-7c812a3d89db" alt="test5" loading="lazy" />
+  <figcaption>test5</figcaption>
+</figure>
+<p>It stores a value, it appears to work.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/6b3bc263-110d-42e5-951d-25628491efd9" alt="test6" loading="lazy" />
+  <figcaption>test6</figcaption>
+</figure>
+<p>Loads a value, works too.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/54f52f6d-a28a-48cd-b37a-b6fcf6ef787f" alt="test7" loading="lazy" />
+  <figcaption>test7</figcaption>
+</figure>
+<p>Shift left. 5 is 00000101. When shifted left, the value doubles, which is 10 or 00001010.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/04ac79e9-755e-4878-aff2-fc1d0abd0d65" alt="test8" loading="lazy" />
+  <figcaption>test8</figcaption>
+</figure>
+<p>Same here, but divide by two since its shift right.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/fc078bed-5217-405b-b06a-bbd86ba92320" alt="test9" loading="lazy" />
+  <figcaption>test9</figcaption>
+</figure>
+<p>Load immediate. Not much to say here lol.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/8dec1a46-f24d-4f04-8313-69430698519b" alt="test10" loading="lazy" />
+  <figcaption>test10</figcaption>
+</figure>
+<p>XOR. It is a bitwise XOR. The values of each bit must always be different to the one it is compared to. In this case, we have 0xF0 and 0x3C, which ends up to be</p>
+<p>11110000</p>
+<p>00111100</p>
+<p>11001100 which is 0xCC</p>
+<p>Looks like it works!</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/08629349-0fd9-4d5b-9e4d-694183be533d" alt="test11" loading="lazy" />
+  <figcaption>test11</figcaption>
+</figure>
+<p>Move. Nothing much to say here.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/49557a9b-4636-4c84-ae8f-b7149321724f" alt="test12" loading="lazy" />
+  <figcaption>test12</figcaption>
+</figure>
+<p>Comparison. Not much to say here, all it does is to see if two registers are equal.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/a98b1b3c-3f9d-4af8-83af-85c9038b0737" alt="test 13" loading="lazy" />
+  <figcaption>test 13</figcaption>
+</figure>
+<p>And. The values must be the 1.</p>
+<p>11110000</p>
+<p>00111100</p>
+<p>00110000 which is 0x30, which works!</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/427c22f4-b72f-4459-8ac4-50e52f228e15" alt="test14" loading="lazy" />
+  <figcaption>test14</figcaption>
+</figure>
+<p>Jump zero. This skips the LDI 1, 0x99. So this works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/a39572b7-b18f-4ac2-9a71-8b308c6cb654" alt="test15" loading="lazy" />
+  <figcaption>test15</figcaption>
+</figure>
+<p>Jump not zero. This loops 3 + 2 + 1, so it works.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/2bf7a748-2e1f-4f59-8861-d56930c9cd69" alt="test16" loading="lazy" />
+  <figcaption>test16</figcaption>
+</figure>
+<p>Halt.</p>
+<p>Seems like everything is good.</p>
+<p>We can do one final test with the Fibonacci sequence. Here is a simple little test.</p>
+<figure>
+  <img src="https://github.com/user-attachments/assets/35d3acc6-2475-4d6c-bd81-68ab74900568" alt="fibo" loading="lazy" />
+  <figcaption>fibo</figcaption>
+</figure>
+<p>Looks like it works. If you don&#39;t know what this means, search up what the Fibonacci sequence is.</p>
+<h3>Conclusion</h3>
+<p>For the next cpu, I will make it have a 16 bit datapath with a 32 bit wide instruction set, and have two sram instances both 8 bits wide (or 1 sram instance 16 bits wide). I will use the same qspi module and maybe even the same sram controller module since they both are good. The main changes will be how I structure my code and make the top module logic cleaner and better. I will also probably add uart, and properly support overflow, negatives, etc.</p>
+          </div>
+        </details>
+        <hr />
+        <p class="back-link"><a href="#index">&larr; Back to Project Index</a></p>
+      </article>
+    </section>
+  </main>
   <dialog id="expanded-die" aria-label="AceputerV2 3D GDS viewer"></dialog>
+
+  <script>
+    function syncViewWithHash() {
+      var hash = location.hash || '';
+      var mainView = document.getElementById('main-view');
+      var reportsSection = document.getElementById('reports');
+      var reportEntries = document.querySelectorAll('#reports .report-entry');
+
+      if (hash.indexOf('#report-') === 0) {
+        var targetId = hash.slice(1);
+        var matched = document.getElementById(targetId);
+        if (matched && mainView && reportsSection) {
+          mainView.hidden = true;
+          reportsSection.hidden = false;
+          for (var i = 0; i < reportEntries.length; i++) {
+            var entry = reportEntries[i];
+            var isTarget = entry.id === targetId;
+            entry.hidden = !isTarget;
+            if (isTarget) {
+              var details = entry.querySelector('details.report-details');
+              if (details) details.open = true;
+            }
+          }
+          window.scrollTo(0, 0);
+          return;
+        }
+      }
+
+      if (mainView && reportsSection) {
+        mainView.hidden = false;
+        reportsSection.hidden = true;
+        for (var j = 0; j < reportEntries.length; j++) {
+          reportEntries[j].hidden = false;
+        }
+        if (hash && hash !== '#top') {
+          var anchorTarget = document.getElementById(hash.slice(1));
+          if (anchorTarget) anchorTarget.scrollIntoView();
+        }
+      }
+    }
+    window.addEventListener('hashchange', syncViewWithHash);
+    syncViewWithHash();
+  </script>
 </body>
 </html>

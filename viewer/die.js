@@ -593,8 +593,13 @@
 
   function placeViewer() {
     if (dialog.open) dialog.close();
-    const host = document.querySelector('#gds');
+    const inReport = location.hash === '#report-proj-aceputerv2';
+    const host = document.querySelector(inReport ? '#report-die' : '#gds');
+    const returningFromReport = die.parentElement.id === 'report-die';
     if (host !== die.parentElement) host.append(die);
+    if (returningFromReport && location.hash === '#gds') {
+      requestAnimationFrame(() => host.scrollIntoView());
+    }
     button('expand').title = 'Expand viewer';
     button('expand').setAttribute('aria-label', 'Expand viewer');
   }
@@ -618,6 +623,7 @@
   };
   dialog.onclose = () => {
     document.querySelector('#gds').style.minHeight = '';
+    document.querySelector('#report-die').style.minHeight = '';
     placeViewer();
     button('expand').focus({ preventScroll: true });
   };

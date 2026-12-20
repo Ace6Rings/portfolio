@@ -1,19 +1,19 @@
 (() => {
-  const themes = document.querySelectorAll('.theme-switch');
   function setTheme(dark) {
     document.documentElement.classList.toggle('dark', dark);
-    for (const toggle of themes) {
+    for (const toggle of document.querySelectorAll('.theme-switch')) {
       toggle.setAttribute('aria-pressed', dark);
       toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
       if (!toggle.querySelector('svg')) toggle.textContent = dark ? 'Light mode' : 'Dark mode';
     }
   }
   setTheme(document.documentElement.classList.contains('dark'));
-  for (const toggle of themes) toggle.onclick = () => {
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.theme-switch')) return;
     const dark = !document.documentElement.classList.contains('dark');
     setTheme(dark);
     try { localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light'); } catch {}
-  };
+  });
   function initDieViewer(cfg) {
   const hostEl = document.querySelector(cfg.hostSelector);
   const die = hostEl?.querySelector('.die');
@@ -54,8 +54,9 @@
   let angle, tilt, fitAngle, fitTilt, zoom, panX, panY, frame;
   let lightX = 0, lightY = 0;
 
+  let disposed = false;
   function requestDraw() {
-    if (!frame) frame = requestAnimationFrame(draw);
+    if (!disposed && !frame) frame = requestAnimationFrame(draw);
   }
 
   const explode = button('explode');
@@ -425,13 +426,26 @@
   function margins() {
     if (die.clientWidth <= 710) {
       const reserve = !options.hidden && (die.clientHeight < 540 || die.clientWidth > 430);
-      return {left: 0, right: reserve ? 196 : 0};
+      return {left: 0, right: reserve ? 196 : 32};
     }
     const side = solo >= 0 ? 1 : separation();
     return {left: 157 * side, right: options.hidden ? 74 * side : 226};
   }
 
   const composite = document.createElement('canvas');
+  // Project the same local basis as the die. Layout Y increases toward the top.
+  const axes = document.querySelectorAll('#axes g');
+  function orientAxes(c, s, t, u) {
+    const directions = [[c,s*t],[s,-c*t],[0,-u]];
+    axes.forEach((axis,i) => {
+      const [x,y] = directions[i];
+      axis.firstElementChild.setAttribute('x2', x*24);
+      axis.firstElementChild.setAttribute('y2', y*24);
+      axis.lastElementChild.setAttribute('x', x*32);
+      axis.lastElementChild.setAttribute('y', y*32);
+      axis.style.opacity = Math.min(1, Math.hypot(x,y)*2);
+    });
+  }
   function draw() {
     frame = 0;
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -470,13 +484,15 @@
     const ft = Math.cos(fitTilt), fu = Math.sin(fitTilt);
     const boxW = Math.abs(fc) * width + Math.abs(fs) * height;
     const boxH = (Math.abs(fs)*width + Math.abs(fc)*height)*ft + (depth+topZ)*fu;
-    const {left, right} = margins();
+    const previewing = document.body.classList.contains('manager') && !dialog.open;
+    if (previewing) orientAxes(c, s, t, u);
+    const {left, right} = previewing ? {left:0,right:0} : margins();
     const narrow = die.clientWidth < 540;
     const space = w - left - right;
-    const fit = Math.min(space * 0.94 / boxW, (h - (narrow ? 148 : 116)) / boxH);
+    const fit = Math.min(space * (previewing ? .89 : .94) / boxW, (h - (previewing ? 66 : narrow ? 148 : 116)) / boxH);
     const scale = zoom * Math.max(0.01, Math.min(fit, space * 0.85 / width));
     const ox = (w + left - right)/2 + panX;
-    const oy = h/2 + panY + (topZ-depth)*u*scale/2 + (narrow ? 12 : 0);
+    const oy = h/2 + panY + (topZ-depth)*u*scale/2 + (previewing ? -6 : narrow ? 12 : 0);
     const x0 = ox - scale * (c*width - s*height) / 2;
     const y0 = oy - scale * t * (s*width + c*height) / 2;
     if (solo < 0) {
@@ -540,9 +556,11 @@
   function magnify(factor, x = 0, y = 0) {
     stopTransition();
     const next = Math.max(0.5, Math.min(maxZoom, zoom * factor));
-    const {left, right} = margins();
+    const previewing = document.body.classList.contains('manager') && !dialog.open;
+    const {left, right} = previewing ? {left:0,right:0} : margins();
     x -= (left - right) / 2;
-    if (die.clientWidth < 540) y -= 12;
+    if (previewing) y += 6;
+    else if (die.clientWidth < 540) y -= 12;
     panX = x + (panX - x) * next / zoom;
     panY = y + (panY - y) * next / zoom;
     zoom = next;
@@ -612,13 +630,8 @@
 
   function placeViewer() {
     if (dialog.open) dialog.close();
-    const inReport = location.hash === cfg.reportHash;
-    const host = document.querySelector(inReport ? cfg.reportHostSelector : cfg.hostSelector);
-    const returningFromReport = '#' + die.parentElement.id === cfg.reportHostSelector;
-    if (host && host !== die.parentElement) host.append(die);
-    if (returningFromReport && location.hash === cfg.hostSelector) {
-      requestAnimationFrame(() => host.scrollIntoView());
-    }
+    if (die.parentElement !== hostEl) hostEl.append(die);
+    requestDraw();
     button('expand').title = 'Expand viewer';
     button('expand').setAttribute('aria-label', 'Expand viewer');
   }
@@ -642,9 +655,7 @@
   };
   dialog.onclose = () => {
     const mainHost = document.querySelector(cfg.hostSelector);
-    const reportHost = document.querySelector(cfg.reportHostSelector);
     if (mainHost) mainHost.style.minHeight = '';
-    if (reportHost) reportHost.style.minHeight = '';
     placeViewer();
     button('expand').focus({ preventScroll: true });
   };
@@ -657,23 +668,48 @@
     detail = new Image();
     requestDraw();
   };
+  const observer = new ResizeObserver(requestDraw);
   function start() {
     preview.hidden = true;
     die.querySelectorAll(':scope > [hidden]:not(img)').forEach(el => el.hidden = false);
     updateSpacing();
     updateControls();
     placeViewer();
-    new ResizeObserver(requestDraw).observe(canvas);
+    observer.observe(canvas);
     reset();
   }
   if (preview.complete && preview.naturalWidth) start();
   else preview.onload = start;
+  return () => {
+    disposed = true;
+    observer.disconnect();
+    preview.onload = null;
+    cancelAnimationFrame(frame);
+    window.removeEventListener('hashchange', placeViewer);
+    dialog.onclose = null;
+    if (dialog.open) dialog.close();
+    dialog.replaceChildren();
+    hostEl.replaceChildren();
+    hostEl.style.minHeight = '';
+    layout.clear();
+  };
   }
 
-  initDieViewer({
+  // Keep one viewer mounted for the project currently in the workbench.
+  let dispose, mounted;
+  window.showDie = (project) => {
+    if (mounted === project?.id) return;
+    dispose?.();
+    dispose = null;
+    mounted = project?.id;
+    if (!project) return;
+    const host = document.querySelector('#gds');
+    host.append(document.querySelector('#viewer-template').content.cloneNode(true));
+    host.querySelector('.die-name').textContent = project.title;
+    host.querySelector('img').src = project.preview;
+    setTheme(document.documentElement.classList.contains('dark'));
+    dispose = initDieViewer(project.id === 'aceputerv2' ? {
     hostSelector: '#gds',
-    reportHostSelector: '#report-die',
-    reportHash: '#report-proj-aceputerv2',
     dialogSelector: '#expanded-die',
     storagePrefix: 'aceputerv2',
     width: 1440.32,
@@ -681,14 +717,9 @@
     umPerUnit: 1,
     liteSrc: 'viewer/aceputerv2-lite.webp',
     detailSrc: 'viewer/aceputerv2.webp',
-  });
-
-  if (document.querySelector('#gds-aceputer')) {
-    initDieViewer({
-      hostSelector: '#gds-aceputer',
-      reportHostSelector: '#report-die-aceputer',
-      reportHash: '#report-proj-aceputer',
-      dialogSelector: '#expanded-die-aceputer',
+    } : {
+      hostSelector: '#gds',
+      dialogSelector: '#expanded-die',
       storagePrefix: 'aceputer',
       width: 1440,
       height: 658.7717,
@@ -707,7 +738,7 @@
         rows: 10,
       },
     });
-  }
+  };
 })();
 
 

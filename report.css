@@ -1,0 +1,18 @@
+﻿#report { color: var(--ink); font-family: "Segoe UI", sans-serif; min-width: 0; }
+#report h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.2; margin: 0 0 1rem; }
+#report #copy { max-width: 76ch; line-height: 1.7; overflow-wrap: anywhere; }
+#report #copy h2, #report #copy h3, #report #copy h4, #report #copy h5, #report #copy h6 { line-height: 1.3; margin: 2em 0 .65em; color: var(--ink); }
+#report #copy h2 { font-size: 1.4rem; border-bottom: 1px solid var(--line); padding-bottom: .35em; }
+#report #copy h3 { font-size: 1.15rem; }
+#report #copy p, #report #copy ul, #report #copy ol, #report #copy blockquote, #report #copy pre { margin: .8em 0 1.2em; }
+#report #copy a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .18em; }
+#report #copy img { max-width: 100%; height: auto; }
+#report #copy pre { overflow-x: auto; padding: 1rem; border: 1px solid var(--line); background: var(--panel); border-radius: 3px; }
+#report #copy code { font-family: Consolas, monospace; font-size: .9em; }
+#report #copy :not(pre) > code { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: .1em .3em; }
+#report #copy table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0; }
+#report #copy th, #report #copy td { border: 1px solid var(--line); padding: .5em .7em; text-align: left; vertical-align: top; }
+#report #copy th { background: var(--panel); }
+#report #copy blockquote { border-left: 3px solid var(--accent); color: var(--dim); padding-left: 1em; }
+#report #copy hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+@media (max-width: 600px) { #report #copy { font-size: .95rem; } #report #copy th, #report #copy td { padding: .4em .5em; } }

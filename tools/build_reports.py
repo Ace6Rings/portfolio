@@ -12,7 +12,7 @@ md = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"]
 def read_report(path):
     slug = path.stem
     if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", slug) or slug in {
-        "root", "index", "projects", "resume", "about", "gds"
+        "desktop", "explorer", "kicad", "welcome", "root", "index", "projects", "resume", "about", "gds", "gds-aceputer"
     } or slug.startswith(("proj-", "report-proj-")):
         raise ValueError(f"{path.name}: use a unique lowercase project slug with optional hyphens")
     heading, _, body = path.read_text(encoding="utf-8-sig").strip().partition("\n")

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -100 200 456" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <radialGradient id="sky" gradientUnits="userSpaceOnUse" r="197" cx="60" cy="77"><stop stop-color="#80c8ff"/><stop offset=".49" stop-color="#256ed8"/><stop offset="1" stop-color="#153f9e"/></radialGradient>
+  <linearGradient id="substrate" x2="1" y2="1"><stop stop-color="#b2ef86"/><stop offset=".46" stop-color="#41ac66"/><stop offset="1" stop-color="#107254"/></linearGradient>
+  <linearGradient id="edge" x2="1" y2="0"><stop stop-color="#39669a"/><stop offset=".45" stop-color="#abc8e4"/><stop offset=".54" stop-color="#5e7ca8"/><stop offset="1" stop-color="#213863"/></linearGradient>
+  <linearGradient id="silicon" x2=".9" y2=".75"><stop stop-color="white"/><stop offset=".3" stop-color="#e7f1ff"/><stop offset=".52" stop-color="#c2d4ed"/><stop offset=".9" stop-color="#82a2cd"/><stop offset="1" stop-color="#e0eeff"/></linearGradient>
+  <linearGradient id="gold"><stop stop-color="#b87210"/><stop offset=".25" stop-color="#ffe995"/><stop offset=".62" stop-color="#fbb72b"/><stop offset="1" stop-color="#92500c"/></linearGradient>
+  <pattern id="holes" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".85" fill="white"/></pattern>
+  <pattern id="leads" width="9" height="18" patternUnits="userSpaceOnUse"><rect x="1" width="5" height="16" fill="url(#gold)" rx="1"/></pattern>
+  <pattern id="pads" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M2 2H8V8H2Z" stroke="#1e7747" stroke-width=".7" fill="#ffe486"/></pattern>
+  <g id="routes" stroke="#aeecff" stroke-width="1.3" fill="none">
+   <path d="M-10 26H28L61 59V145M-10 45H32L51 64V125M-10 54H25L39 68V105M78 153V55L53 30V-55L99 -101M88 107V49L66 27V-46L121 -101M100 106V46L128 18V-101M113 139V56L141 28H185L205 8M126 135V65L151 40H171M139 118V73L158 54H209M154 124V81L168 67H192M167 118L205 80"/>
+   <circle cx="175" cy="40" r="4"/><circle cx="195" cy="67" r="3"/><circle cx="53" cy="22" r="3"/><circle cx="19" cy="45" r="3"/><path d="M22-4V9L40 27V-4M90 5v14" />
+  </g>
+  <filter id="shadow" x="-40%" y="-60%" width="180%" height="230%"><feGaussianBlur stdDeviation="6"/></filter>
+  <g id="plate"><rect x="-64" y="-64" width="128" height="128" rx="5"/></g>
+ </defs>
+ <path fill="url(#sky)" d="M0 -100H200V356H0z"/>
+ <path fill="url(#holes)" opacity=".18" d="M0 -100H200V356H0z"/>
+ <g opacity=".46"><use href="#routes"/><use href="#routes" transform="translate(200 256) rotate(180)"/></g>
+ <g transform="translate(100 123) scale(1 .747) rotate(-33)">
+  <use href="#plate" transform="translate(-13 23)" fill="#041f62" opacity=".8" filter="url(#shadow)"/>
+  <g transform="rotate(33)"><path d="M-82-2L18 64 84 8V21L20 78Q17 81 14 79L-82 16Z" fill="#133057"/></g>
+  <g transform="rotate(33) translate(0 8) rotate(-33)">
+   <use href="#plate" fill="#185141" stroke="#053660" stroke-width="2.5"/>
+   <path fill="url(#leads)" d="M-58 54H58V72H-58z"/>
+   <path fill="url(#leads)" transform="rotate(90)" d="M-58 54H58V72H-58z"/>
+  </g>
+  <use href="#plate" fill="url(#substrate)" stroke="#0a4164" stroke-width="2.7"/>
+  <rect x="-62" y="-62" width="124" height="124" rx="3" fill="none" stroke="#a9ec9f" stroke-width="1.7"/>
+  <path d="M-60-60H60V60H-60Z M-48-48V48H48V-48Z" fill="url(#pads)" fill-rule="evenodd"/>
+  <rect x="-46" y="-46" width="92" height="92" rx="7" fill="#145256"/>
+  <rect x="-44" y="-45" width="88" height="89" rx="6" fill="url(#edge)" stroke="#304960" stroke-width="2"/>
+  <g transform="translate(4 -6)">
+    <rect x="-43" y="-43" width="86" height="86" rx="6" fill="url(#silicon)" stroke="#f7ffff" stroke-width="2.6"/>
+    <path d="M-40 11V-36Q-40-40-36-40H36Q40-40 40-36V-22Z" fill="white" opacity=".28"/>
+    <path d="M-36-27H17M-36-23H2M-36 27H-20" stroke="#6482ac" stroke-width="2"/>
+    <circle cx="-34" cy="-34" r="3" fill="#6686ae"/>
+    <text x="0" y="15" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="40" text-anchor="middle" fill="#f1fcff">SX</text>
+    <text x="0" y="13" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="40" text-anchor="middle" fill="#456791">SX</text>
+    <path d="M20 36H36V20Z" fill="#f4bd44" stroke="#ce8c1d"/>
+  </g>
+ </g>
+</svg>

@@ -1,0 +1,19 @@
+Steven Xie’s PC
+
+Windows XP desktop artwork
+“Bliss” by Charles O’Rear, Microsoft Windows XP wallpaper.
+https://i.imgur.com/Zk6TR5k.jpg
+
+Desktop interface assets from Shizuku Yang’s winXP project
+https://github.com/ShizukuIchi/winXP/tree/master/src/assets
+See LICENSE.txt for the project’s MIT license.
+
+Windows XP computer and user icons from windows-ui-assets
+https://github.com/bartekl1/windows-ui-assets/tree/main/Icons/Windows%20XP/ico/shell32.dll
+ICON16_1.ico and ICON269_1.ico
+
+KiCad icons and their licenses are documented in ../icons/NOTICE.txt.
+The SX processor illustration was drawn specifically for this portfolio.
+
+Windows, KiCad and GitHub artwork and trademarks belong to their respective
+owners. This is an independent portfolio.

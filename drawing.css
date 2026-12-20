@@ -1,0 +1,25 @@
+#drawing{position:relative;flex:1;min-width:0;overflow:hidden;background-color:var(--paper);background-image:radial-gradient(circle,var(--dots) .72px,transparent .95px)}
+#drawing.hide-grid{background-image:none}
+#paper{display:block;width:100%;height:100%;touch-action:none;cursor:grab;font-family:Consolas,"Courier New",monospace}
+#drawing:not(.hide-cross):hover:before,#drawing:not(.hide-cross):hover:after{content:"";position:absolute;left:var(--x);top:var(--y);pointer-events:none;background:var(--dim);opacity:.65}
+#drawing:before{width:1px;height:90px;transform:translateY(-50%)}
+#drawing:after{height:1px;width:90px;transform:translateX(-50%)}
+#paper:active{cursor:grabbing}
+#paper[data-tool=measure]{cursor:crosshair}
+#paper[data-tool=select] .symbol{cursor:pointer}
+.frame,.wire,.part,.sheet-box,.pin{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.frame{stroke:var(--part);stroke-width:1.2}
+.frame text{stroke:none;fill:var(--part);font-size:15px}
+.frame .block-title{font-weight:bold;font-size:18px}
+.wire{stroke:var(--wire);stroke-width:1.9}
+.junction{fill:var(--wire)}
+.part,.sheet-box,.pin{stroke:var(--part);stroke-width:2}
+.capacitor{stroke-width:4}
+.sheet-box{fill:transparent;pointer-events:all}
+#paper[data-tool=select] .symbol:hover .sheet-box,.symbol:focus-visible .sheet-box{stroke:var(--sel);fill:var(--on);fill-opacity:.36;stroke-width:3}
+.symbol:focus-visible{outline:none}
+.note,.sheet-name,.pin-name{fill:var(--pin)}
+.note,.filename,.net,.pin-name{font-size:19px}
+.sheet-name{font-weight:600}
+.filename,.net{fill:var(--file)}
+.hide-frame .frame,.hide-wires :is(.wire,.junction),.hide-labels :is(.note,.net,.filename),.hide-pins :is(.pin-name,.pin),.hide-parts .part{display:none}

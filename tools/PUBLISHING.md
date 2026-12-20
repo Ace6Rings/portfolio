@@ -17,7 +17,7 @@ Run these commands from the portfolio folder. The website is read-only for visit
    Write the report here.
    ```
 
-3. Run `python tools/build_reports.py` after editing, adding or removing reports. It regenerates `reports.js`. The project symbols, hierarchy and search use that list in filename order. Keep `aceputerv2.md` at its current path to retain the chip viewer.
+3. Run `python tools/build_reports.py` after editing, adding or removing reports. It regenerates `reports.js`. File Explorer, the KiCad project tree and search use that list in filename order. Each project gets its own schematic and report. Only projects with a layout configured in `desktop.js` and `viewer/die.js` have a PCB viewer. Keep `aceputer.md` and `aceputerv2.md` at their current paths for the report links in PCB Editor.
 4. Open `index.html` locally to check the result. Publish the updated Markdown, generated `reports.js`, and any new assets with the rest of the site.
 
-Use Markdown for links, images, tables and fenced code. Raw HTML appears as text. Relative media paths start in the folder containing `index.html`. The names `index`, `root`, `about`, `projects`, `resume`, `gds` and the prefixes `proj-` and `report-proj-` are reserved for navigation.
+Use Markdown for links, images, tables and fenced code. Raw HTML appears as text. Relative media paths start in the folder containing `index.html`. The names `desktop`, `explorer`, `kicad`, `welcome`, `index`, `root`, `about`, `projects`, `resume`, `gds`, `gds-aceputer` and the prefixes `proj-` and `report-proj-` are reserved for navigation.

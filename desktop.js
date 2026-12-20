@@ -1,0 +1,364 @@
+const $ = selector => document.querySelector(selector);
+function escapeText(text) {
+  return String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+}
+const icon=(name,size=24)=>`<span class="icon" aria-hidden="true"><img class="day" src="icons/${name}_${size}.png" alt=""><img class="night" src="icons/${name}_dark_${size}.png" alt=""></span>`;
+const boards=[
+  {id:'aceputerv2',title:'AceputerV2',size:'1440.32 × 736.96 µm',preview:'viewer/aceputerv2-preview.webp',description:'16-bit CPU with CORDIC'},
+  {id:'aceputer',title:'Aceputer',size:'711.20 × 325.36 µm',preview:'viewer/aceputer/aceputer-preview.webp',description:'8-bit computer'}
+];
+const pcShell=initDesktop(boards);
+const paper=$('#paper'),drawing=$('#drawing'),reading=$('#reader');
+const narrow=matchMedia('(max-width: 900px)');
+let sheets=[], allFiles=[], current, diagram, view, board, project;
+let mode='select',scale=1,tx=0,ty=0,fit=1,startPoint;
+let treeOpen=!narrow.matches;
+const isDiagram=()=>view==='editor'&&!drawing.hidden;
+const sheetById=id=>sheets.find(s=>s.id===id);
+function pathFor(page){
+  return page+'/'+project.id;
+}
+const visible={grid:true,wires:true,labels:true,frame:false,pins:true,parts:true,cross:false};
+const commands={
+ manager:['project_kicad','Project Manager'],leave:['project_close','Close project'],sidebar:['hierarchy_nav','Toggle sidebar'],open:['open_project','Open project file'],
+ print:['print_button','Print'],find:['find','Find a file'],copy:['copy','Copy page link'],
+ back:['left','Previous sheet'],forward:['right','Next sheet'],parent:['up','Parent sheet'],root:['icon_eeschema_24','Schematic Editor'],
+ pcb:['icon_pcbnew_24','PCB Editor'],plus:['zoom_in','Zoom in'],minus:['zoom_out','Zoom out'],fit:['zoom_fit_in_page','Fit to window'],
+ grid:['grid','Grid'],select:['cursor','Select'],measure:['measurement','Measure distance'],wires:['add_line','Wires'],
+ pins:['pin_show_etype','Pins'],parts:['add_power','Components'],labels:['add_label','Labels'],frame:['sheetset','Drawing frame'],
+ help:['help','Help and credits'],theme:['contrast_mode','Toggle theme'],cross:['cursor_fullscreen','Crosshair'],
+ projects:['add_hierarchical_subsheet','Root sheet'],reports:['datasheet','Read project report'],fullscreen:['zoom_fit_to_objects','Toggle full screen'],
+ reset:['refresh','Reset view'],download:['save','Download Markdown'],filelist:['directory_browser','Project files'],
+ source:['library_browser','GitHub profile'],preview:['shape_3d','Open 3D viewer']
+};
+function tools(list){
+ return list.split(' ').map(id=>{
+  if(id==='|')return '<i></i>';
+  const [image,title]=commands[id];
+  return `<button data-cmd="${id}" aria-label="${title}" title="${title}">${icon(image)}</button>`;
+ }).join('');
+}
+function menus(){
+ const groups=view==='editor'?{File:['manager','open','download','print'],Edit:['copy','find'],View:['sidebar','grid','cross','frame','fit','fullscreen'],Inspect:['measure','projects','pcb'],Tools:['reports','source']}:
+  {File:['manager','open','root','pcb'],Edit:['copy','find'],View:['sidebar','reset','fullscreen'],Tools:['projects','reports','source']};
+ if(view==='pcb')groups.View.shift();
+ if(view==='manager')groups.File.shift();
+ groups.File.push('leave');
+ if(!current?.html&&view==='editor')groups.File.splice(2,1);
+ $('#menus').innerHTML=tools('sidebar')+Object.entries({...groups,Preferences:['theme'],Help:['help']}).map(([name,items])=>
+  `<details><summary>${name}</summary><div>${items.map(id=>
+   `<button data-cmd="${id}">${icon(commands[id][0])}${commands[id][1]}</button>`).join('')}</div></details>`).join('');
+}
+const closeMenus=except=>document.querySelectorAll('#menus details[open]').forEach(m=>{if(m!==except)m.open=false});
+$('#toolbar').innerHTML=tools('manager open print | copy find | reset plus minus fit | back parent forward | projects reports pcb')+'<nav id="path" aria-label="Sheet path"></nav>';
+$('#quick').innerHTML=tools('filelist open | root pcb | find reset | help');
+$('#left').innerHTML=tools('grid cross | pins labels | sidebar frame | help');
+$('#right').innerHTML=tools('select | parts wires projects | measure | find');
+$('#preview-tools').innerHTML=tools('reset preview');
+$('#filters .checks').innerHTML=Object.entries({all:'All items',parts:'Components',wires:'Wires',pins:'Pins',labels:'Labels',frame:'Frame'}).map(([k,v])=>`<label><input type="checkbox" value="${k}">${v}</label>`).join('');
+$('#filters .checks').onchange=e=>{
+ const key=e.target.value;
+ for(const item of document.querySelectorAll('.checks input:not([value=all])')){
+  if(key==='all'||key===item.value)visible[item.value]=e.target.checked;
+ }
+ if((key==='frame'||key==='all')&&scale===1)resetView();
+ sync();
+};
+function launch(href,image,name,description){
+ return `<a class="launch" href="#${href}">${icon(image,48)}<span><b>${escapeText(name)}</b><small>${escapeText(description)}</small></span><i>›</i></a>`;
+}
+const file=(route,image,text)=>`<a href="#${route}">${icon(image)}<span>${escapeText(text)}</span></a>`;
+function branch(s){
+ const kids=sheets.filter(k=>k.parent===s.id);
+ const link=`<a href="#${s.id}">${escapeText(s.title)} (page ${s.page})</a>`;
+ return kids.length?`<details open><summary>${link}</summary><div>${kids.map(branch).join('')}</div></details>`:link;
+}
+
+// Derive every entry point, including file search and keyboard navigation, from one project.
+function openProject(p){
+ project=p;
+ board=boards.find(b=>b.id===p.id);
+ showDie(board);
+ const root=pathFor('schematic'), report=pathFor('report'), pcb=pathFor('pcb');
+ const heading=p.title;
+ sheets=[
+   {id:root,title:heading,file:heading+'.kicad_sch'},
+   {id:pathFor('about'),title:'About Me',file:'about_me.kicad_sch',parent:root},
+   {id:report,title:heading+' report',html:p.html,file:p.id+'.md',parent:root},
+   {id:pathFor('resume'),title:'Resume',file:'resume.kicad_sch',parent:root}
+ ].map((s,n)=>({...s,page:n+1}));
+ allFiles=[
+  [root,'icon_eeschema_24',heading+'.kicad_sch'],
+  ...(board?[[pcb,'icon_pcbnew_24',heading+'.gds']]:[]),
+  [report,'datasheet',p.id+'.md'],
+  [pathFor('about'),'icon_eeschema_24','about_me.kicad_sch'],
+  [pathFor('resume'),'icon_eeschema_24','resume.kicad_sch']
+ ];
+ $('#files').innerHTML=`<details open><summary>${icon('project')}${escapeText(heading)}.kicad_pro</summary><div>${allFiles.map(f=>file(...f)).join('')}</div></details>`;
+ $('#tree').innerHTML=branch(sheets[0]);
+ $('#launcher h1').textContent=heading;
+ $('#launcher .identity p').textContent=board?.description||'Engineering project';
+ $('#editors').innerHTML=launch(root,'icon_eeschema','Schematic Editor','Explore the project sheets')+
+   (board?launch(pcb,'icon_pcbnew','PCB Editor','Inspect the 3D GDS layout'):'');
+ $('#mobile-report').href='#'+report;
+ $('#launch-reports').innerHTML=launch(report,'datasheet',heading,'Read the project report');
+ $('#board').hidden=!board;
+ if(board){
+   $('#preview-foot strong').textContent=heading+'.gds';
+   $('#preview-foot small').textContent=board.size;
+   $('#preview-foot a').href='#'+pcb;
+   $('#model-name').textContent=board.description;
+   $('#boardbar').innerHTML=`<a href="#${pathFor('project')}">${icon('project_kicad')} Project Manager</a><strong>${escapeText(heading)}.gds</strong><a href="#${report}">Read report ↗</a>`;
+ }
+}
+function sync(){
+ $('#side').hidden=!treeOpen||view==='pcb';
+ const disabled={parent:!current.parent,back:current.page===1,forward:current.page===sheets.length};
+ const pressed={sidebar:treeOpen,...visible,select:mode==='select',measure:mode==='measure'};
+ for(const b of document.querySelectorAll('[data-cmd]')){
+   const id=b.dataset.cmd;
+   b.disabled=(!board&&(id==='pcb'||id==='preview'||id==='reset'&&!isDiagram()))||!!disabled[id]||(!isDiagram()&&id in pressed&&id!=='sidebar');
+   if(id in pressed)b.setAttribute('aria-pressed',pressed[id]);
+ }
+ for(const [key,on] of Object.entries(visible))drawing.classList.toggle('hide-'+key,!on);
+ const boxes=[...document.querySelectorAll('.checks input')];
+ for(const box of boxes.slice(1))box.checked=visible[box.value];
+ boxes[0].checked=boxes.slice(1).every(box=>box.checked);
+ boxes[0].indeterminate=!boxes[0].checked&&boxes.slice(1).some(box=>box.checked);
+ $('#filters').hidden=!isDiagram();
+ $('#message').textContent=view==='manager'?'Project: '+project.title+'.kicad_pro':view==='pcb'?board.title+'.gds   ·   '+board.size:!isDiagram()?current.title:
+  mode==='measure'?'Click two points to measure · Esc to cancel':'Click a sheet to open  ·  Drag to pan  ·  Scroll to zoom';
+ $('#coords').hidden=!isDiagram();
+ $('#zoom').hidden=view!=='editor';
+ $('#page').textContent=view==='manager'?project.title:view==='pcb'?'3D GDS Viewer':'Sheet '+current.page+'/'+sheets.length;
+}
+function route(){
+ const hash=location.hash.slice(1);
+ const legacy=hash.replace(/^(report-)?proj-/,'');
+ const aliases={'gds':'pcb/aceputerv2','gds-aceputer':'pcb/aceputer',root:'kicad',projects:'explorer/projects'};
+ const target=Object.hasOwn(aliases,hash)?aliases[hash]:
+   projects.some(p=>p.id===legacy)?'report/'+legacy:hash;
+ const [part,slug]=target.split('/');
+ const selected=projects.find(p=>p.id===slug);
+ const inProject=selected&&['project','schematic','pcb','report','resume','about'].includes(part);
+ closeMenus();
+ document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ $('#workbench').hidden=!inProject;
+ if(!inProject){
+   view='desktop';
+   document.body.className='computer';
+   pcShell.open(target);
+   return;
+ }
+ pcShell.workbench(hash);
+ if(project!==selected)openProject(selected);
+ current=sheetById(target)||sheets[0];
+ view=part==='project'?'manager':part==='pcb'&&board?'pcb':'editor';
+ if(part==='pcb'&&!board)current=sheetById(pathFor('report'));
+ document.body.className=view;
+ const title=project.title+' — '+({manager:'KiCad Project Manager',editor:'Schematic Editor',pcb:'PCB Editor'})[view];
+ document.title=title;
+ $('#app').innerHTML=icon(({manager:'icon_kicad_24',editor:'icon_eeschema_24',pcb:'icon_pcbnew_24'})[view])+'<span>'+escapeText(title)+'</span>';
+ const inManager=view==='manager';
+ $('#app').href=$('#close-view').href=inManager?'#kicad':'#'+pathFor('project');
+ $('#app').title=$('#close-view').title=inManager?'Close project':'Back to Project Manager';
+ $('#close-view').setAttribute('aria-label',$('#app').title);
+ $('#side-title').textContent=inManager?'Project Files':'Schematic Hierarchy';
+ menus();
+ const path=[];
+ for(let s=current;s;s=sheetById(s.parent))path.unshift(`<a href="#${s.id}">${escapeText(s.title)}</a>`);
+ $('#path').innerHTML=path.join('<span>/</span>');
+ $('#tree [aria-current]')?.removeAttribute('aria-current');
+ const active=$('#tree a[href="#'+current.id+'"]');
+ active.setAttribute('aria-current','page');
+ for(let el=active.closest('details');el;el=el.parentElement.closest('details'))el.open=true;
+ if(narrow.matches)treeOpen=false;
+ mode='select';
+ paper.dataset.tool=mode;
+ diagram=null;
+ drawing.hidden=view!=='editor'||current!==sheets[0];
+ reading.hidden=view!=='editor'||!drawing.hidden;
+ reading.classList.toggle('placeholder',!current.html);
+ $('#report h1').textContent=project.title;
+ $('#inspect').hidden=!board;
+ $('#inspect').href='#'+pathFor('pcb');
+ $('#copy').innerHTML=current.html||'<p>Under construction</p>';
+ sync();
+ if(view==='editor')resetView();
+ reading.scrollTop=0;
+}
+function paint() {
+  $('#zoom').textContent='Z '+Math.round(scale*100)+'%';
+  if(!isDiagram()) {
+    $('#report').style.fontSize=scale+'rem';
+    return;
+  }
+  const factor=scale*fit;
+  paper.setAttribute('viewBox',[-tx/factor,-ty/factor,drawing.clientWidth/factor,drawing.clientHeight/factor].join(' '));
+  let step=30*factor;
+  while(step<6) step*=2;
+  drawing.style.backgroundSize=step+'px '+step+'px';
+  drawing.style.backgroundPosition=(tx-step/2)+'px '+(ty-step/2)+'px';
+}
+function resetView(){
+  scale=1;
+  if(isDiagram()){
+    const w=drawing.clientWidth, h=drawing.clientHeight;
+    if(!w||!h) return;
+    const portrait=w/h<0.84;
+    if(!diagram||diagram.portrait!==portrait) {
+      diagram=schematic(current,sheets,portrait);
+      diagram.portrait=portrait;
+      paper.innerHTML=diagram.svg;
+    }
+    startPoint=null;
+    $('#measurement').replaceChildren();
+    fit=Math.min(w/diagram.width,h/diagram.height);
+    tx=(w-diagram.width*fit)/2;
+    ty=(h-diagram.height*fit)/2 + (visible.frame ? 0 : 40*fit);
+  }
+  paint();
+}
+function zoomBy(mult,x=drawing.clientWidth/2,y=drawing.clientHeight/2) {
+  const next=Math.min(isDiagram()?8:2,Math.max(isDiagram() ? .35 : .7,scale*mult));
+  tx=x-(x-tx)*next/scale;
+  ty=y-(y-ty)*next/scale;
+  scale=next;
+  paint();
+}
+function run(id){
+ if(id==='sidebar'||id==='filelist')treeOpen=!treeOpen;
+ if(id==='theme')$('#theme').click();
+ if(id==='help')$('#help').showModal();
+ if(id==='print')window.print();
+ if(id==='fullscreen'){
+   if(document.fullscreenElement)document.exitFullscreen();
+   else document.documentElement.requestFullscreen().catch(()=>$('#message').textContent='Full screen is unavailable in this browser');
+ }
+ if(id==='copy')navigator.clipboard.writeText(location.href).then(()=>$('#message').textContent='Page link copied').catch(()=>$('#message').textContent=location.href);
+ if(id==='source')$('.github').click();
+ if(id==='download'&&current.html){
+   const a=document.createElement('a');
+   a.href='reports/'+project.id+'.md';
+   a.download=project.id+'.md';
+   a.click();
+ }
+ if(id==='plus')zoomBy(1.2);
+ if(id==='minus')zoomBy(1/1.2);
+ if(id==='fit'||id==='reset'){
+   if(view==='editor')resetView();
+   else $('#gds [data-action=reset]')?.click();
+ }
+ if(id in visible)visible[id]=!visible[id];
+ if(id==='frame'&&scale===1)resetView();
+ if(['select','measure'].includes(id)){
+   mode=id;
+   startPoint=null;
+   $('#measurement')?.replaceChildren();
+   paper.dataset.tool=mode;
+ }
+ const target={manager:pathFor('project'),leave:'kicad',root:pathFor('schematic'),
+   parent:current.parent||pathFor('project'),projects:pathFor('schematic'),reports:pathFor('report'),
+   pcb:pathFor('pcb'),preview:pathFor('pcb'),back:sheets[current.page-2]?.id,forward:sheets[current.page]?.id}[id];
+ if(target)location.hash=target;
+ if(['open','find'].includes(id)){
+   const input=$('#finder input');
+   input.value='';
+   input.oninput();
+   $('#finder').showModal();
+   input.select();
+ }
+ sync();
+}
+$('#finder input').oninput=()=>{
+ const query=$('#finder input').value.trim().toLowerCase();
+ $('#finder nav').innerHTML=allFiles.filter(([id,img,text])=>
+   (text+' '+(sheetById(id)?.title||'')).toLowerCase().includes(query)).map(f=>file(...f)).join('')||'<p>No files found</p>';
+};
+$('#finder input').onkeydown=e=>{if(e.key==='Enter')$('#finder nav a')?.click()};
+document.addEventListener('click',e=>{
+ if(view==='desktop')return;
+ closeMenus(e.target.closest('#menus summary')?.parentElement);
+ if(e.target.closest('#finder a'))$('#finder').close();
+ const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
+ if(cmd)run(cmd);
+ if(narrow.matches&&treeOpen&&!cmd&&(!e.target.closest('#side')||e.target.closest('a'))){treeOpen=false;sync()}
+});
+document.addEventListener('keydown',e=>{
+ if(view==='desktop'||e.defaultPrevented||$('dialog[open]')||e.altKey)return;
+ if(e.key==='Escape'&&$('#menus details[open]'))return closeMenus();
+ const key=e.key.toLowerCase();
+ if(key==='escape'&&narrow.matches&&treeOpen)return run('sidebar');
+ if(key==='escape'&&view==='manager')return run('leave');
+ if(key==='escape')return run(view==='pcb'?'manager':mode!=='select'?'select':'parent');
+ if(e.target.closest('.die'))return;
+ const action=e.ctrlKey||e.metaKey?key==='k'?'find':null:view==='editor'?
+   {home:'fit','+':'plus','=':'plus','-':'minus',g:'grid','?':'help'}[key]:key==='?'?'help':null;
+ if(action){e.preventDefault();run(action)}
+});
+const points = new Map();
+let origin, moved=false;
+function local(e){
+  const bounds=drawing.getBoundingClientRect();
+  return {x:e.clientX-bounds.left,y:e.clientY-bounds.top};
+}
+function world({x,y}) {
+  return {x:(x-tx)/(scale*fit),y:(y-ty)/(scale*fit)};
+}
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function measure(p) {
+  const a=startPoint;
+  $('#measurement').innerHTML=`<path d="M${a.x} ${a.y}L${p.x} ${p.y}" stroke="#0087ff" fill="none" stroke-width="2"/>`+
+    `<circle cx="${a.x}" cy="${a.y}" r="4" fill="#0087ff"/>`+
+    `<text x="${p.x+6}" y="${p.y-10}" class="note">${(distance(a,p)*.254).toFixed(2)} mm</text>`;
+}
+paper.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const p=local(e);
+  zoomBy(Math.exp(-Math.sign(e.deltaY)*Math.min(.24,Math.abs(e.deltaY)*.002)),p.x,p.y);
+},{passive:false});
+paper.onpointerdown=e=>{
+  if(e.button>1) return;
+  const p=local(e);
+  points.set(e.pointerId,p);
+  if(points.size===1) {
+    origin=p;
+    moved=false;
+  } else moved=true;
+  // Capture on the original element so a stationary click still follows the sheet link.
+  e.target.setPointerCapture(e.pointerId);
+};
+paper.onpointermove=e=>{
+  const p=local(e), w=world(p);
+  $('#coords').textContent='X '+(w.x*.254).toFixed(2)+'   Y '+(w.y*.254).toFixed(2);
+  if(visible.cross){drawing.style.setProperty('--x',p.x+'px');drawing.style.setProperty('--y',p.y+'px');}
+  if(startPoint) measure(w);
+  const prev=points.get(e.pointerId);
+  if(!prev) return;
+  if(!moved && distance(origin,p)<4) return;
+  moved=true;
+  points.set(e.pointerId,p);
+  if(points.size===1) {
+    tx+=p.x-prev.x;
+    ty+=p.y-prev.y;
+    paint();
+  } else if(points.size===2) {
+    const other=[...points.values()].find(pt=>pt!==p);
+    zoomBy(distance(p,other)/Math.max(1,distance(prev,other)),other.x,other.y);
+  }
+};
+paper.onpointerup=paper.onpointercancel=e=>points.delete(e.pointerId);
+paper.addEventListener('click',e=>{
+  if(!e.detail) return;
+  if(moved||mode!=='select') e.preventDefault();
+  if(!moved&&mode==='measure'){
+    const p=world(local(e));
+    if(startPoint) {measure(p); startPoint=null;}
+    else {startPoint=p; measure(p);}
+  }
+});
+
+narrow.onchange=()=>{treeOpen=!narrow.matches;if(view!=='desktop')sync()};
+window.addEventListener('hashchange',route);
+route();
+new ResizeObserver(()=>{if(isDiagram())resetView()}).observe(drawing);

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Portfolio Content"
+  short_description: "Edit project reports, images, résumés and XP content"
+  default_prompt: "Use $portfolio-content to update my portfolio and check the affected XP and KiCad views."

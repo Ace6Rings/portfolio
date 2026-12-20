@@ -1,4 +1,4 @@
-﻿// One reusable cuboid. Every instance carries a layout rectangle in micrometres.
+// One reusable cuboid. Every instance carries a layout rectangle in micrometres.
 // Z bounds come from the layer stack; the depth buffer resolves crossing wires.
 function createPrisms() {
   const target = document.createElement('canvas');
@@ -47,6 +47,7 @@ function createPrisms() {
     uniform vec3 tint;
     uniform vec3 lightLeft, lightRight;
     uniform vec2 light;
+    uniform vec2 center;
     uniform float opacity;
     uniform float relief;
     out vec4 color;
@@ -56,7 +57,7 @@ function createPrisms() {
       return exp(-d*d);
     }
     void main() {
-      vec2 p = mat2(spin.x,spin.y,-spin.y,spin.x) * (point.xy - vec2(720.16,368.48));
+      vec2 p = mat2(spin.x,spin.y,-spin.y,spin.x) * (point.xy - center);
       vec3 normal = normalize(cross(dFdy(point), dFdx(point)));
       vec3 eye = vec3(spin.y*spin.w, spin.x*spin.w, spin.z);
       if (dot(normal,eye) < 0.) normal = -normal;
@@ -94,7 +95,7 @@ function createPrisms() {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const uniforms = {};
-  for (const name of ['spin','viewport','stack','light','tint','opacity','relief','lightLeft','lightRight']) {
+  for (const name of ['spin','viewport','stack','light','center','tint','opacity','relief','lightLeft','lightRight']) {
     uniforms[name] = gl.getUniformLocation(program, name);
   }
   const rects = gl.createBuffer();
@@ -122,6 +123,7 @@ function createPrisms() {
     gl.uniform4f(uniforms.spin, v.c, v.s, v.t, v.u);
     gl.uniform4f(uniforms.viewport, v.w, v.h, v.x, v.y);
     gl.uniform2f(uniforms.light, v.lightX, v.lightY);
+    gl.uniform2f(uniforms.center, v.width / 2, v.height / 2);
     gl.uniform3fv(uniforms.lightLeft,finish.lightLeft);
     gl.uniform3fv(uniforms.lightRight,finish.lightRight);
     // The layer surfaces are painted on the 2D canvas. Write their depths

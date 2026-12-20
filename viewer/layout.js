@@ -1,6 +1,12 @@
-﻿// Geometry and material are independent. The same masks are used for a
+// Geometry and material are independent. The same masks are used for a
 // single layer, all separated layers, and the composed top surface.
-function createLayoutRenderer(redraw) {
+function createLayoutRenderer(redraw, config = {}) {
+  const overviewData = config.overview ?? overviewMetal;
+  const unitScale = config.unitScale ?? (1 / 200);
+  const tileFormat = config.tileFormat ?? 'u16';
+  const sourceSrc = config.sourceSrc ?? 'viewer/aceputerv2-layout.js';
+  const sourceVar = config.sourceVar ?? 'aceputerLayout';
+  const layersPath = config.layersPath ?? 'viewer/layers/';
   // GDS number, name, tile index, illustrative thickness (µm), metal, ink, opacity.
   const definitions = [
     [22,"Active",0,0.2,"#508375","#577f70",0.42],
@@ -17,7 +23,7 @@ function createLayoutRenderer(redraw) {
   const layers = definitions.map(([id,name,index,thickness,color,ink,opacity]) => ({
     id, name, index, thickness, color, ink, opacity,
     visible: !name.startsWith('Via'),
-    overview: Float32Array.from(overviewMetal[index], n => n / 200)
+    overview: Float32Array.from(overviewData[index] || [], n => n * unitScale)
   }));
   // The ten layer colors follow the physical stack in definitions.
   // Film colors are independent so the metal remains distinct at any zoom.
@@ -74,7 +80,7 @@ function createLayoutRenderer(redraw) {
     });
     redraw();
   }
-  const size = 75, columns = 20, rows = 10;
+  const size = config.size ?? 75, columns = config.columns ?? 20, rows = config.rows ?? 10;
   const tiles = new Map();
   let source, gpu, blend = 0, relief = 0, lastFrame = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -84,8 +90,8 @@ function createLayoutRenderer(redraw) {
     if (!source) {
       source = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'viewer/aceputerv2-layout.js';
-        script.onload = () => resolve(window.aceputerLayout);
+        script.src = sourceSrc;
+        script.onload = () => resolve(window[sourceVar]);
         script.onerror = reject;
         document.head.append(script);
       });
@@ -98,21 +104,25 @@ function createLayoutRenderer(redraw) {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
     const buffer = await new Response(stream).arrayBuffer();
     const layers = [];
-    // Per layer: rectangle count followed by four uint16 arrays.
-    // X and Y are delta-coded in the original 5 nm grid.
+    // Per layer: uint32 rectangle count followed by four uint16 or uint32 arrays.
+    // X and Y are delta-coded modulo 2^16 or 2^32 in source DB units.
+    const view = new DataView(buffer);
+    const is32 = tileFormat === 'u32';
     for (let pos = 0; pos < buffer.byteLength;) {
-      const count = new DataView(buffer).getUint32(pos, true);
-      const coords = new Uint16Array(buffer, pos + 4, count * 4);
+      const count = view.getUint32(pos, true);
+      const coords = is32
+        ? new Uint32Array(buffer, pos + 4, count * 4)
+        : new Uint16Array(buffer, pos + 4, count * 4);
       for (let i = 1; i < count; i++) {
         coords[i] += coords[i - 1];
         coords[count + i] += coords[count + i - 1];
       }
       const rects = new Float32Array(count * 4);
       for (let i = 0; i < count; ++i) {
-        rects[i*4] = x + coords[i] / 200;
-        rects[i*4+1] = y + coords[count+i] / 200;
-        rects[i*4+2] = coords[2*count+i] / 200;
-        rects[i*4+3] = coords[3*count+i] / 200;
+        rects[i*4] = x + coords[i] * unitScale;
+        rects[i*4+1] = y + coords[count+i] * unitScale;
+        rects[i*4+2] = coords[2*count+i] * unitScale;
+        rects[i*4+3] = coords[3*count+i] * unitScale;
       }
       layers.push(rects);
       pos += 4 + coords.byteLength;
@@ -206,7 +216,7 @@ function createLayoutRenderer(redraw) {
     if (!layer.mask) {
       const mask = new Image();
       mask.onload = redraw;
-      mask.src = 'viewer/layers/' + layer.id + '.webp';
+      mask.src = layersPath + layer.id + '.webp';
       layer.mask = mask;
     }
     if (layer.mask instanceof Image) {

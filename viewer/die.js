@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const themes = document.querySelectorAll('.theme-switch');
   function setTheme(dark) {
     document.documentElement.classList.toggle('dark', dark);
@@ -14,11 +14,15 @@
     setTheme(dark);
     try { localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light'); } catch {}
   };
-  const die = document.querySelector('.die');
+  function initDieViewer(cfg) {
+  const hostEl = document.querySelector(cfg.hostSelector);
+  const die = hostEl?.querySelector('.die');
+  if (!die) return;
   const canvas = die.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const storeKey = name => cfg.storagePrefix + '-' + name;
   const preview = die.querySelector('img');
   let detail = new Image();
   const mode = die.querySelector('.die-mode input');
@@ -30,21 +34,22 @@
     brightness.setAttribute('aria-valuetext', level);
   }
   if (brightness) {
-    try { brightness.value = localStorage.getItem('aceputerv2-brightness') || brightness.defaultValue; } catch {}
+    try { brightness.value = localStorage.getItem(storeKey('brightness')) || brightness.defaultValue; } catch {}
     brightness.oninput = updateBrightness;
     brightness.onchange = () => {
-      try { localStorage.setItem('aceputerv2-brightness', brightness.value); } catch {}
+      try { localStorage.setItem(storeKey('brightness'), brightness.value); } catch {}
     };
     updateBrightness();
   }
-  const layout = createLayoutRenderer(requestDraw);
-  try { mode.checked = localStorage.getItem('aceputerv2-performance') === 'on'; } catch {}
-  const dialog = document.querySelector('#expanded-die');
+  const layout = createLayoutRenderer(requestDraw, cfg.layoutConfig);
+  try { mode.checked = localStorage.getItem(storeKey('performance')) === 'on'; } catch {}
+  const dialog = document.querySelector(cfg.dialogSelector);
   const scaleBar = die.querySelector('.die-scale');
   const button = action => die.querySelector('[data-action="' + action + '"]');
   const pointers = new Map();
-  // GDS bounds in micrometres. The cut silicon thickness is illustrative.
-  const width = 1440.32, height = 736.96, thickness = 40;
+  // Normalized scene bounds. The cut silicon thickness is illustrative.
+  const width = cfg.width, height = cfg.height, thickness = 40;
+  const umPerUnit = cfg.umPerUnit ?? 1;
   const corners = [[0, 0], [width, 0], [width, height], [0, height]];
   let angle, tilt, zoom, panX, panY, frame;
   let lightX = 0, lightY = 0;
@@ -63,7 +68,7 @@
   let exploded = true, gap = 1, solo = -1, transition;
   let savedView = {...assembledView, zoom: 1, panX: 0, panY: 0};
   const customize = button('customize');
-  const options = die.querySelector('#die-options');
+  const options = die.querySelector('.die-options, #die-options');
   const spacingControl = options.querySelector('.die-spacing input');
   const palettes = options.querySelectorAll('.die-palettes button');
   function setPalette(name) {
@@ -86,14 +91,14 @@
   }
   function saveOptions() {
     try {
-      localStorage.setItem('aceputerv2-palette', die.dataset.palette);
-      localStorage.setItem('aceputerv2-spacing', spacingControl.value);
+      localStorage.setItem(storeKey('palette'), die.dataset.palette);
+      localStorage.setItem(storeKey('spacing'), spacingControl.value);
     } catch {}
   }
   let palette;
   try {
-    palette = localStorage.getItem('aceputerv2-palette');
-    spacingControl.value = localStorage.getItem('aceputerv2-spacing') || spacingControl.defaultValue;
+    palette = localStorage.getItem(storeKey('palette'));
+    spacingControl.value = localStorage.getItem(storeKey('spacing')) || spacingControl.defaultValue;
   } catch {}
   setPalette([...palettes].some(p => p.value === palette) ? palette : 'original');
   for (const preset of palettes) {
@@ -475,7 +480,7 @@
     function paintBase(target) {
       if (!detail.src && density > 1.1) {
         detail.onload = requestDraw;
-        detail.src = mode.checked ? 'viewer/aceputerv2-lite.webp' : 'viewer/aceputerv2.webp';
+        detail.src = mode.checked ? cfg.liteSrc : cfg.detailSrc;
       }
       const surface = detail.complete && detail.naturalWidth ? detail : preview;
       target.drawImage(surface,0,0,width,height);
@@ -510,8 +515,9 @@
 
     const units = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
     // The scale follows the unforeshortened horizontal screen axis.
-    const length = units.filter(n => n * scale <= 82).pop() || 1;
-    scaleBar.style.setProperty('--length', length * scale + 'px');
+    const pxPerUm = scale / umPerUnit;
+    const length = units.filter(n => n * pxPerUm <= 82).pop() || 1;
+    scaleBar.style.setProperty('--length', length * pxPerUm + 'px');
     scaleBar.textContent = length + ' µm';
     die.querySelector('output').value = +zoom.toFixed(1) + '×';
     button('out').disabled = zoom <= 0.5;
@@ -593,11 +599,11 @@
 
   function placeViewer() {
     if (dialog.open) dialog.close();
-    const inReport = location.hash === '#report-proj-aceputerv2';
-    const host = document.querySelector(inReport ? '#report-die' : '#gds');
-    const returningFromReport = die.parentElement.id === 'report-die';
-    if (host !== die.parentElement) host.append(die);
-    if (returningFromReport && location.hash === '#gds') {
+    const inReport = location.hash === cfg.reportHash;
+    const host = document.querySelector(inReport ? cfg.reportHostSelector : cfg.hostSelector);
+    const returningFromReport = '#' + die.parentElement.id === cfg.reportHostSelector;
+    if (host && host !== die.parentElement) host.append(die);
+    if (returningFromReport && location.hash === cfg.hostSelector) {
       requestAnimationFrame(() => host.scrollIntoView());
     }
     button('expand').title = 'Expand viewer';
@@ -622,14 +628,16 @@
     canvas.focus();
   };
   dialog.onclose = () => {
-    document.querySelector('#gds').style.minHeight = '';
-    document.querySelector('#report-die').style.minHeight = '';
+    const mainHost = document.querySelector(cfg.hostSelector);
+    const reportHost = document.querySelector(cfg.reportHostSelector);
+    if (mainHost) mainHost.style.minHeight = '';
+    if (reportHost) reportHost.style.minHeight = '';
     placeViewer();
     button('expand').focus({ preventScroll: true });
   };
   window.addEventListener('hashchange', placeViewer);
   mode.onchange = () => {
-    try { localStorage.setItem('aceputerv2-performance', mode.checked ? 'on' : 'off'); } catch {}
+    try { localStorage.setItem(storeKey('performance'), mode.checked ? 'on' : 'off'); } catch {}
     lightX = lightY = 0;
     layout.clear();
     detail.removeAttribute('src');
@@ -647,6 +655,46 @@
   }
   if (preview.complete && preview.naturalWidth) start();
   else preview.onload = start;
+  }
+
+  initDieViewer({
+    hostSelector: '#gds',
+    reportHostSelector: '#report-die',
+    reportHash: '#report-proj-aceputerv2',
+    dialogSelector: '#expanded-die',
+    storagePrefix: 'aceputerv2',
+    width: 1440.32,
+    height: 736.96,
+    umPerUnit: 1,
+    liteSrc: 'viewer/aceputerv2-lite.webp',
+    detailSrc: 'viewer/aceputerv2.webp',
+  });
+
+  if (document.querySelector('#gds-aceputer')) {
+    initDieViewer({
+      hostSelector: '#gds-aceputer',
+      reportHostSelector: '#report-die-aceputer',
+      reportHash: '#report-proj-aceputer',
+      dialogSelector: '#expanded-die-aceputer',
+      storagePrefix: 'aceputer',
+      width: 1440,
+      height: 658.7717,
+      umPerUnit: 711.2 / 1440,
+      liteSrc: 'viewer/aceputer/aceputer-lite.webp',
+      detailSrc: 'viewer/aceputer/aceputer.webp',
+      layoutConfig: {
+        overview: window.aceputerOverviewMetal,
+        unitScale: 1440 / 711200,
+        tileFormat: 'u32',
+        sourceSrc: 'viewer/aceputer/aceputer-layout.js',
+        sourceVar: 'aceputerV1Layout',
+        layersPath: 'viewer/aceputer/layers/',
+        size: 72,
+        columns: 20,
+        rows: 10,
+      },
+    });
+  }
 })();
 
 

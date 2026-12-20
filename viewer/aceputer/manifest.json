@@ -1,0 +1,86 @@
+{
+  "title": "Aceputer",
+  "source": "https://ace6rings.github.io/Aceputer/tinytapeout.gds",
+  "topCell": "tt_um_Ace6Rings",
+  "dbuUm": 0.001,
+  "boundsDBU": [
+    0,
+    0,
+    711200,
+    325360
+  ],
+  "widthUm": 711.2,
+  "heightUm": 325.36,
+  "sceneWidth": 1440.0,
+  "sceneHeight": 658.771653543307,
+  "unitScale": 0.0020247469066366703,
+  "umPerUnit": 0.49388888888888893,
+  "columns": 20,
+  "rows": 10,
+  "tileDBU": 35560,
+  "tileScene": 72.0,
+  "tileFormat": "u32",
+  "excludedLayers": [
+    "0/0 (prBoundary)",
+    "21/0",
+    "31/0",
+    "32/0",
+    "46/10 (Metal 4 pin copy, 0 diff outside 46/0)",
+    "55/0",
+    "108/5 (obstruction)",
+    "112/1",
+    "204/0"
+  ],
+  "xorVerification": {
+    "22/0": {
+      "name": "Active",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "30/0": {
+      "name": "Poly",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "33/0": {
+      "name": "Contact",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "34/0": {
+      "name": "Metal 1",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "35/0": {
+      "name": "Via 1",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "36/0": {
+      "name": "Metal 2",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "38/0": {
+      "name": "Via 2",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "42/0": {
+      "name": "Metal 3",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "40/0": {
+      "name": "Via 3",
+      "xor_area_dbu2": 0,
+      "empty": true
+    },
+    "46/0": {
+      "name": "Metal 4",
+      "xor_area_dbu2": 0,
+      "empty": true
+    }
+  }
+}

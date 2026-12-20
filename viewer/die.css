@@ -1,4 +1,4 @@
-#gds { scroll-margin-top: 12vh; }
+#gds, #gds-aceputer { scroll-margin-top: 12vh; }
 .die {
   position: relative;
   container-type: inline-size;
@@ -147,7 +147,7 @@
   padding: 4px 8px;
 }
 .die-help span + span { display: none; }
-#expanded-die {
+#expanded-die, .expanded-die {
   margin: 0;
   padding: 0;
   border: 0;
@@ -156,10 +156,10 @@
   max-width: none;
   max-height: none;
 }
-#expanded-die .die { margin: 0; height: 100%; border: none; }
-#expanded-die [data-action="expand"] svg { display: none; }
-#expanded-die [data-action="expand"]::after { content: "×"; font-size: 24px; }
-body:has(#expanded-die[open]) { overflow: hidden; }
+:is(#expanded-die, .expanded-die) .die { margin: 0; height: 100%; border: none; }
+:is(#expanded-die, .expanded-die) [data-action="expand"] svg { display: none; }
+:is(#expanded-die, .expanded-die) [data-action="expand"]::after { content: "×"; font-size: 24px; }
+body:has(:is(#expanded-die, .expanded-die)[open]) { overflow: hidden; }
 @media (pointer: coarse) {
   .die-help span:first-child { display: none; }
   .die-help span + span { display: inline; }
@@ -341,7 +341,7 @@ body:has(#expanded-die[open]) { overflow: hidden; }
   --active: #8cdec5;
   --selected: #24453d;
 }
-.die-custom [data-action="customize"], #die-options {
+.die-custom [data-action="customize"], .die-options, #die-options {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -358,7 +358,7 @@ body:has(#expanded-die[open]) { overflow: hidden; }
 }
 .die-custom [data-action="customize"][aria-expanded="true"] { display: none; }
 .die-custom [data-action="customize"] svg { color: var(--active); }
-#die-options {
+.die-options, #die-options {
   width: 198px;
   box-sizing: border-box;
   padding: 10px 12px 12px;
@@ -417,8 +417,8 @@ body:has(#expanded-die[open]) { overflow: hidden; }
 @container (max-width: 710px) {
   .die-custom { right: 8px; }
   .die-custom [data-action="customize"] { width: 28px; height: 104px; font-size: 11px; }
-  .die-custom:has(#die-options:not([hidden])) { top: 84px; bottom: 48px; transform: none; }
-  #die-options { max-height: 100%; width: 184px; padding: 6px 9px 9px; }
+  .die-custom:has(:is(#die-options, .die-options):not([hidden])) { top: 84px; bottom: 48px; transform: none; }
+  :is(#die-options, .die-options) { max-height: 100%; width: 184px; padding: 6px 9px 9px; }
   .die-options-heading { padding-bottom: 2px; margin-bottom: 5px; }
   .die-palettes legend { width: 100%; font-size: 11px; padding-bottom: 4px; }
   .die-palettes legend span { display: inline; float: right; color: var(--active); }

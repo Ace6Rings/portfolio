@@ -3,6 +3,7 @@ function initDesktop(boards) {
  const get = selector => document.querySelector(selector);
  const windows = get('#windows');
  const programs = {
+  simple: ['README.md','pc/notepad.png'],
   picker: ['Open KiCad Project','pc/folder.png'],
   explorer: ['File Explorer','pc/computer.ico'],
   kicad: ['KiCad','icons/icon_kicad_48.png'],
@@ -22,6 +23,7 @@ function initDesktop(boards) {
  };
  const cards=projects.map(p=>({...p,hasBoard:boards.some(b=>b.id===p.id)}));
  const files=[
+  ['simple','README.md','pc/notepad.png','Markdown document'],
   ['explorer/projects','Projects','pc/folder.png','File folder'],
   ['about','About Me','pc/people.ico','Application'],
   ['resume','Resume','pc/notepad.png','Document'],
@@ -40,7 +42,7 @@ function initDesktop(boards) {
  get('#shortcuts').innerHTML=names.map(shortcut).join('');
  const menu=get('#start-menu');
  menu.innerHTML=`<header>${img('pc/user.png')}Steven Xie</header>
-    <div class="start-links"><div>${['kicad','explorer','welcome'].map(shortcut).join('')}<a href="#simple" data-view="simple">${appIcon('projects')}Simple view</a></div>
+    <div class="start-links"><div>${['kicad','explorer','welcome'].map(shortcut).join('')}<a href="#simple" data-view="simple">${appIcon('simple')}Simple view</a></div>
     <div>${['projects','about','resume','github'].map(shortcut).join('')}</div></div>
     <footer><a href="#desktop">${appIcon('explorer')} Show Desktop</a></footer>`;
  function welcome(el){
@@ -49,15 +51,21 @@ function initDesktop(boards) {
      <article>
        <h1>Hi, I’m Steven Xie.</h1>
        <p>I design CPUs and build computers.</p>
-       <p>Choose a view. You can switch again from the Start menu or the top of Simple view.</p>
+       <p>Choose a view. You can switch again from the Start menu or README.md.</p>
      </article>
     </div>
     <footer class="welcome-actions">
-      <a class="xp-button" href="#simple" data-view="simple">${appIcon('projects')}<span><b>Simple view</b>Browse projects and résumé</span></a>
+      <a class="xp-button" href="#simple" data-view="simple">${appIcon('simple')}<span><b>Simple view</b>Open README.md</span></a>
       <a class="xp-button" href="#desktop" data-view="desktop">${appIcon('explorer')}<span><b>Interactive desktop</b>Explore Windows XP and KiCad</span></a>
     </footer>`;
  }
+ function readme(el){
+   el.innerHTML=`<article class="readme">${readmeHtml}</article>
+     <footer class="np-status"><span>Markdown</span><a href="#desktop" data-view="desktop">Show desktop</a></footer>`;
+ }
  function explorer(el,inside,nav,projectOnly=false){
+   const fromReadme=nav.stack[nav.index]==='simple/projects';
+   const projectsPath=fromReadme?'simple/projects':'explorer/projects';
    const menus={
      File:['Open Projects','Close'],Edit:['Find'],View:['Tiles','List','Folders'],
      Favorites:['Steven’s PC','Projects','About Me','Resume'],Tools:['Search','Folders'],Help:['Welcome']
@@ -68,19 +76,19 @@ function initDesktop(boards) {
      `<details><summary>${name}</summary><div>${items.map(item=>`<button data-op="${item}">${item}</button>`).join('')}</div></details>`).join('')}
      ${img('pc/win.png')}</nav>
     <div class="explorer-bar">
-     <button data-back ${nav.index>0?'':'disabled'}>${img('pc/back.png')} Back</button>
+     <button data-back ${nav.index>0||fromReadme?'':'disabled'}>${img('pc/back.png')} Back</button>
      <button data-forward aria-label="Forward" ${nav.index<nav.stack.length-1?'':'disabled'}>${img('pc/forward.png')}</button>
-     <a href="${inside?'#explorer':'#desktop'}" title="Up one level">${img('pc/up.png')}</a>
+     <a href="${fromReadme?'#simple':inside?'#explorer':'#desktop'}" title="Up one level">${img('pc/up.png')}</a>
      <i></i><button data-op="Search">${img('pc/search.png')} Search</button>
      <button data-op="Folders">${img('pc/folder.png')} Folders</button>
      <i></i><button data-op="Switch" title="Change view" aria-label="Change view"><span class="xp-views"></span>▾</button>
     </div>
     <form class="address"><span>Address</span><div>${appIcon(inside?'projects':'explorer')}<input aria-label="Address" value="${path}"><button type="button" data-op="Paths" aria-label="Address history">⌄</button></div><button>${img('pc/go.png')} Go</button>
-    <section hidden><a href="#explorer">Steven’s PC</a><a href="#explorer/projects">Projects</a></section></form>
+    <section hidden><a href="#explorer">Steven’s PC</a><a href="#${projectsPath}">Projects</a></section></form>
     <div class="folder-view">
       <aside>${group('File and Folder Tasks','<button data-op="Search">Search for files</button><button data-op="Switch">Change the view</button>')}
-      ${group('Other Places',['explorer','projects','about','resume'].map(shortcut).join(''))}
-      ${group('Details',`<p><b>${inside?'Projects':'Steven’s PC'}</b><br>${projectOnly?'Select a KiCad project (.kicad_pro)':inside?'File folder':'My Computer'}</p>`)}
+      ${group('Other Places',(fromReadme?['simple','about','resume']:['explorer','projects','about','resume']).map(shortcut).join(''))}
+      ${group('Details',`<p><b>${inside?'Projects':'Steven’s PC'}</b><br>${fromReadme||projectOnly?'Select a KiCad project (.kicad_pro)':inside?'File folder':'My Computer'}</p>`)}
       </aside>
       <div class="file-cards"><div class="xp-search" hidden><input type="search" aria-label="Search files" placeholder="Search files"><button data-op="Search" aria-label="Close search">×</button></div><section></section></div>
     </div>
@@ -113,7 +121,10 @@ function initDesktop(boards) {
      nav.moving=true;
      location.hash=dest;
    };
-   el.querySelector('[data-back]').onclick=()=>stepHistory(-1);
+   el.querySelector('[data-back]').onclick=()=>{
+     if(fromReadme)location.hash='simple';
+     else stepHistory(-1);
+   };
    el.querySelector('[data-forward]').onclick=()=>stepHistory(1);
    const input=el.querySelector('input[type=search]');
    const addr=el.querySelector('.address'), paths=addr.querySelector('section');
@@ -135,7 +146,7 @@ function initDesktop(boards) {
    addr.onsubmit=e=>{
      e.preventDefault();
      const value=addr.querySelector('input').value.trim().toLowerCase().replace("'",'’');
-     if(value.endsWith('projects'))location.hash='explorer/projects';
+     if(value.endsWith('projects'))location.hash=projectsPath;
      else if(!value||value==='steven’s pc')location.hash='explorer';
      else {input.parentElement.hidden=false; input.value=value;draw()}
    };
@@ -165,12 +176,12 @@ function initDesktop(boards) {
      else if(op==='Search'||op==='Find'){
        input.parentElement.hidden=op==='Search'&&!input.parentElement.hidden;
        if(input.parentElement.hidden){input.value='';draw()}else input.focus();
-     }else location.hash=({'Steven’s PC':'explorer',Projects:'explorer/projects','Open Projects':'explorer/projects','About Me':'about',Resume:'resume',Welcome:'welcome'})[op];
+     }else location.hash=({'Steven’s PC':'explorer',Projects:projectsPath,'Open Projects':projectsPath,'About Me':'about',Resume:'resume',Welcome:'welcome'})[op];
    };
    const filterSelect=el.querySelector('[data-filter-type]');
    const draw=()=>{
      const q=input.value.trim().toLowerCase();
-     const onlyPro=projectOnly&&filterSelect?.value!=='all';
+     const onlyPro=fromReadme||(projectOnly&&filterSelect?.value!=='all');
      let count=0;
      const sourceGroups=onlyPro?folders.slice(0,1):folders;
      const groups=inside?sourceGroups:[['Files and folders',files],...(q?sourceGroups:[])];
@@ -325,7 +336,8 @@ function initDesktop(boards) {
      frame.title=title;
      frame.allowFullscreen=true;
      content.replaceWith(frame);
-   }else if(id==='welcome')welcome(content);
+   }else if(id==='simple')readme(content);
+   else if(id==='welcome')welcome(content);
    else if(id==='kicad'){
      content.classList.add('ki-start');
      mountKiCad(content,cards);
@@ -350,7 +362,7 @@ function initDesktop(boards) {
  function installResizeHandles(win,id){
    // Measure the frame once per drag so the opposite edge stays anchored.
    const [minWidth,minHeight]=({
-     workspace:[360,405],explorer:[355,300],picker:[355,300],kicad:[320,325],welcome:[340,280],notepad:[300,210]
+     simple:[300,260],workspace:[360,405],explorer:[355,300],picker:[355,300],kicad:[320,325],welcome:[340,280],notepad:[300,210]
    })[id.startsWith('workspace-')?'workspace':id]||[250,130];
    for(const edge of ['n','s','w','e','nw','ne','sw','se']){
      const grip=document.createElement('span');
@@ -459,9 +471,9 @@ function initDesktop(boards) {
  function open(target){
    hidePopups();
    if(active==='welcome'&&target!=='welcome')dismiss('welcome');
-   let id=target.split('/')[0];
+   let id=target==='simple/projects'?'explorer':target.split('/')[0];
    const slug=target.split('/')[1];
-   if(!['welcome','explorer','kicad','about','resume','notepad'].includes(id))id='desktop';
+   if(!['simple','welcome','explorer','kicad','about','resume','notepad'].includes(id))id='desktop';
    const projectOnly=target==='explorer/open-project'||target==='explorer/find-project';
    if(projectOnly)id='picker';
    else if(id==='explorer'||id==='notepad')dismiss('picker');
@@ -485,13 +497,15 @@ function initDesktop(boards) {
        nav.stack.push(target);
        nav.index=nav.stack.length-1;
      }
-     const inProjects=target==='explorer/projects'||projectOnly;
+     const inProjects=target==='explorer/projects'||target==='simple/projects'||projectOnly;
      explorer(task.win.lastElementChild,inProjects,nav,projectOnly);
      task.win.querySelector('.xp-caption strong').textContent=projectOnly?'Open KiCad Project':inProjects?'Projects — File Explorer':'File Explorer';
    }else if(id==='notepad' && changed){
      notepad(task.win,task,slug);
    }
    focusApp(id);
+   if(id==='simple')task.win.querySelector('.readme a')?.focus({preventScroll:true});
+   if(target==='simple/projects')task.win.querySelector('.file-cards a')?.focus({preventScroll:true});
    if(changed&&target==='explorer/find-project'){
      const search=task.win.querySelector('input[type=search]');
      search.parentElement.hidden=false;
@@ -555,7 +569,7 @@ function initDesktop(boards) {
  }
  function leaveProject(slug){
    for(const [id,task] of tasks)if(task.project?.id===slug)dismiss(id);
-   if([...tasks.values()].some(t=>t.project&&!t.win.hidden))minimize();
+   if([...tasks.values()].some(t=>(t.project||t.route==='simple/projects'||t.route==='simple')&&!t.win.hidden))minimize();
    else location.hash='kicad';
  }
  get('#tasks').onclick=e=>{
@@ -596,7 +610,7 @@ function initDesktop(boards) {
  });
  document.addEventListener('click',e=>{if(e.target.closest('#start-menu a'))hidePopups()});
  document.addEventListener('keydown',e=>{
-   if(e.key!=='Escape'||document.body.classList.contains('simple-mode'))return;
+   if(e.key!=='Escape')return;
    if(!menu.hidden||!get('#calendar').hidden){
      hidePopups();
      e.preventDefault();
@@ -609,15 +623,7 @@ function initDesktop(boards) {
    for(const {win} of tasks.values())if(win?.style.left&&!win.hidden&&!win.classList.contains('expanded'))
      clampToScreen(win,win.offsetLeft,win.offsetTop);
  });
- function suspend(){
-   hidePopups();
-   if(active==='welcome'){
-     dismiss('welcome');
-     active='';
-   }
-   return tasks.get(active)?.route||'desktop';
- }
- return {open,workbench,leaveProject,closeEditor,activate,pageFor,suspend};
+ return {open,workbench,leaveProject,closeEditor,activate,pageFor};
 }
 
 window.pcShell=initDesktop(boards);
@@ -630,15 +636,9 @@ function route(){
      if(choice==='desktop'||choice==='simple')hash=choice;
    }catch{}
  }
- const simple=hash==='simple'||hash.startsWith('simple/');
- document.body.classList.toggle('simple-mode',simple);
- $('#simple').hidden=!simple;
- if(simple){
-   showSimple(hash,pcShell.suspend());
-   return;
- }
- showDie(null);
- $('#simple').replaceChildren();
+ // Keep previously shared Simple view links pointing to their XP equivalents.
+ const [,projectId,section]=/^simple\/project\/([^/]+)(?:\/(layout|report))?$/.exec(hash)||[];
+ if(projectId)hash=(section==='layout'?'pcb':section||'project')+'/'+projectId;
  const legacy=hash.replace(/^(report-)?proj-/,'');
  const aliases={'gds':'pcb/aceputerv2','gds-aceputer':'pcb/aceputer',root:'kicad',projects:'explorer/projects'};
  const target=Object.hasOwn(aliases,hash)?aliases[hash]:

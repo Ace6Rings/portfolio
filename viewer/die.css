@@ -12,6 +12,7 @@
   color: #263832;
   font: 12px/1.4 "IBM Plex Mono", Consolas, monospace;
   user-select: none;
+  isolation: isolate;
 }
 .die img {
   position: absolute;
@@ -24,6 +25,8 @@
   border: 0;
 }
 .die canvas {
+  position: relative;
+  z-index: 0;
   filter: brightness(var(--brightness, 85%));
   width: 100%;
   height: 100%;
@@ -35,6 +38,7 @@
 .die [hidden] { display: none !important; }
 .die figcaption, .die-tools, .die-zoom, .die-scale, .die-help, .die-settings {
   position: absolute;
+  z-index: 2;
   display: flex;
   align-items: center;
   background: rgb(249 251 250 / 90%);
@@ -195,6 +199,7 @@ body:has(:is(#expanded-die, .expanded-die)[open]) { overflow: hidden; }
 .die [aria-pressed="true"]:hover { background: #17483d; }
 .die-layers {
   position: absolute;
+  z-index: 2;
   top: 55px;
   bottom: 55px;
   left: 16px;
@@ -242,6 +247,7 @@ body:has(:is(#expanded-die, .expanded-die)[open]) { overflow: hidden; }
 .die-layers button:only-child { justify-content: center; border: none; }
 .die .die-picker {
   position: absolute;
+  z-index: 2;
   display: none;
   right: 12px;
   top: 56px;
@@ -262,7 +268,7 @@ body:has(:is(#expanded-die, .expanded-die)[open]) { overflow: hidden; }
   overflow-y: auto;
   max-height: calc(100% - 100px);
   justify-content: flex-start;
-  z-index: 1;
+  z-index: 4;
 }
 .die-layers.open > div { flex-shrink: 0; }
 
@@ -277,7 +283,7 @@ body:has(:is(#expanded-die, .expanded-die)[open]) { overflow: hidden; }
     max-height: calc(100% - 90px);
     overflow-y: auto;
     justify-content: flex-start;
-    z-index: 1;
+    z-index: 4;
   }
   .die-tools { top: 8px; right: 8px; }
   .die-settings { left: 8px; top: 49px; right: auto; gap: 6px; height: 28px; }
@@ -333,7 +339,7 @@ body:has(:is(#expanded-die, .expanded-die)[open]) { overflow: hidden; }
   top: 50%;
   right: 14px;
   transform: translateY(-50%);
-  z-index: 1;
+  z-index: 3;
 }
 .dark .die-custom {
   --panel: #131f1e;

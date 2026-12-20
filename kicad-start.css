@@ -1,10 +1,11 @@
 .xp-content.ki-start{font:12px "Segoe UI",sans-serif;color:#171717;background:#efefef;display:flex;flex-direction:column;container-type:inline-size;overflow:hidden}
-.ki-start :is(a,button):hover,.ki-start [data-menu][aria-expanded=true]{background-color:#dceafa}
+.ki-start :is(a,button:enabled):hover,.ki-start [data-menu][aria-expanded=true]{background-color:#dceafa}
 .ki-start :is(a,button):focus-visible{outline:1px dotted #125bad;outline-offset:-2px}
 .ki-start .ki-menu{height:22px;flex:none;display:flex;position:relative;background:#fff;border-bottom:1px solid #aaa}
 .ki-menu>button{padding:0 7px}
 .ki-dropdown{position:absolute;z-index:3;top:21px;min-width:178px;padding:3px;background:#f7f7f7;border:1px solid #aaa;box-shadow:2px 3px 5px #0002}
 .ki-dropdown button{display:block;width:100%;text-align:left;padding:6px 15px}
+.ki-dropdown button:disabled{color:#888;cursor:default}
 .ki-body{display:flex;flex:1;min-height:0;position:relative}
 .ki-rail{width:35px;flex:none;padding:4px 3px;display:flex;flex-direction:column;gap:5px}
 .ki-rail :is(a,button){display:grid;place-items:center;width:28px;height:29px;position:relative}
@@ -24,11 +25,11 @@
 .ki-children a:before{content:"";position:absolute;left:0;top:-12px;height:24px;width:24px;border-left:1px dotted #aaa;border-bottom:1px dotted #aaa}
 .ki-children a:first-child:before{top:-6px;height:18px}
 .ki-main{flex:1;min-width:0;overflow:auto;border:1px solid #aaa;border-top:0;margin-left:4px}
-.ki-launch{padding:5px 4px}
-.ki-launch-row{display:flex;align-items:center;gap:14px;width:100%;max-width:400px;min-height:58px;padding:5px;text-align:left}
-.ki-launch-row img{width:48px;height:48px;flex:none}
-.ki-launch-row strong{display:block;font-size:15px}
-.ki-launch-row em{display:block;font-size:12px;margin-top:2px}
+.ki-empty-note{margin:10px 6px;color:#666;font-style:italic}
+.ki-blank{height:100%;display:grid;place-content:center;gap:4px;padding:20px;text-align:center;color:#555;box-sizing:border-box}
+.ki-blank p{margin:0;font-size:14px;font-weight:600;color:#333}
+.ki-blank span{font-size:12px}
+.ki-blank code{font:11px Consolas,monospace;background:#e2e2e2;padding:1px 4px;border-radius:2px}
 .ki-status{height:22px;flex:none;background:#efefef;padding:3px 5px}
 .ki-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#142c4b24;z-index:2}
 .ki-picker{width:min(328px,calc(100% - 24px));max-height:95%;overflow:auto;background:#fff;border:1px solid #868686;box-shadow:0 6px 18px #0003;border-radius:3px}
@@ -47,11 +48,7 @@
  .ki-tree{grid-column:2;width:auto;min-height:0}
  .ki-main{grid-column:2;min-height:0;border-top:1px solid #aaa;margin:3px 0 0}
  .ki-tree[hidden]+.ki-main{grid-row:1/-1}
- .ki-launch-row{gap:10px;min-height:54px}
- .ki-launch-row strong{font-size:14px}
- .ki-launch-row img{width:40px;height:40px}
 }
 @container (max-width:350px){
  .ki-menu>button{padding:0 4px;font-size:11px}
- .ki-launch-row em{font-size:11px}
 }

@@ -13,7 +13,6 @@ https://github.com/bartekl1/windows-ui-assets/tree/main/Icons/Windows%20XP/ico/s
 ICON16_1.ico and ICON269_1.ico
 
 KiCad icons and their licenses are documented in ../icons/NOTICE.txt.
-The SX processor illustration was drawn specifically for this portfolio.
 
 Windows, KiCad and GitHub artwork and trademarks belong to their respective
 owners. This is an independent portfolio.

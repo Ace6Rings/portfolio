@@ -262,7 +262,11 @@ function run(id){
    parent:current.parent||pathFor('project'),projects:pathFor('schematic'),reports:pathFor('report'),
    pcb:pathFor('pcb'),preview:pathFor('pcb'),back:sheets[current.page-2]?.id,forward:sheets[current.page]?.id}[id];
  if(target)location.hash=target;
- if(['open','find'].includes(id)){
+ if(id==='open'){
+   location.hash='explorer/open-project';
+   return;
+ }
+ if(id==='find'){
    const input=$('#finder input');
    input.value='';
    input.oninput();

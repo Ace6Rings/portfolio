@@ -10,6 +10,7 @@ function initDesktop(boards) {
   about: ['About Me','pc/people.ico'],
   resume: ['Resume','pc/notepad.png'],
   welcome: ['Welcome','pc/win.png'],
+  notepad: ['Notepad','pc/notepad.png'],
   github: ['GitHub','pc/github.png']
  };
  const github='https://github.com/Ace6Rings';
@@ -29,8 +30,9 @@ function initDesktop(boards) {
  ];
  const folders=[
    ['KiCad projects',cards.map(p=>['project/'+p.id,p.title+'.kicad_pro','icons/project_kicad_24.png','KiCad project'])],
-   ['Project reports',cards.map(p=>['report/'+p.id,p.id+'.md','pc/notepad.png','Markdown document'])],
-   ['Chip layouts',cards.filter(p=>p.hasBoard).map(p=>['pcb/'+p.id,p.title+'.gds','icons/icon_pcbnew_48.png','GDS layout'])]
+   ['Schematics',cards.map(p=>['schematic/'+p.id,p.title+'.kicad_sch','icons/icon_eeschema_48.png','KiCad schematic'])],
+   ['Chip layouts',cards.filter(p=>p.hasBoard).map(p=>['pcb/'+p.id,p.title+'.gds','icons/icon_pcbnew_48.png','GDS layout'])],
+   ['Project reports',cards.map(p=>['open-md/'+p.id,p.id+'.md','pc/notepad.png','Markdown document'])]
  ];
  let active='', serial=1;
  const tasks=new Map();
@@ -62,7 +64,7 @@ function initDesktop(boards) {
      try {localStorage.setItem('skip-welcome',e.target.checked?'no':'yes')}catch{}
    };
  }
- function explorer(el,inside){
+ function explorer(el,inside,nav,projectOnly=false){
    const menus={
      File:['Open Projects','Close'],Edit:['Find'],View:['Tiles','List','Folders'],
      Favorites:['Steven’s PC','Projects','About Me','Resume'],Tools:['Search','Folders'],Help:['Welcome']
@@ -73,8 +75,8 @@ function initDesktop(boards) {
      `<details><summary>${name}</summary><div>${items.map(item=>`<button data-op="${item}">${item}</button>`).join('')}</div></details>`).join('')}
      ${img('pc/win.png')}</nav>
     <div class="explorer-bar">
-     <button data-back ${inside?'':'disabled'}>${img('pc/back.png')} Back</button>
-     <button data-forward aria-label="Forward" ${inside?'disabled':''}>${img('pc/forward.png')}</button>
+     <button data-back ${nav.index>0?'':'disabled'}>${img('pc/back.png')} Back</button>
+     <button data-forward aria-label="Forward" ${nav.index<nav.stack.length-1?'':'disabled'}>${img('pc/forward.png')}</button>
      <a href="${inside?'#explorer':'#desktop'}" title="Up one level">${img('pc/up.png')}</a>
      <i></i><button data-op="Search">${img('pc/search.png')} Search</button>
      <button data-op="Folders">${img('pc/folder.png')} Folders</button>
@@ -85,17 +87,58 @@ function initDesktop(boards) {
     <div class="folder-view">
       <aside>${group('File and Folder Tasks','<button data-op="Search">Search for files</button><button data-op="Switch">Change the view</button>')}
       ${group('Other Places',['explorer','projects','about','resume'].map(shortcut).join(''))}
-      ${group('Details',`<p><b>${inside?'Projects':'Steven’s PC'}</b><br>${inside?'File folder':'My Computer'}</p>`)}
+      ${group('Details',`<p><b>${inside?'Projects':'Steven’s PC'}</b><br>${projectOnly?'Select a KiCad project (.kicad_pro)':inside?'File folder':'My Computer'}</p>`)}
       </aside>
       <div class="file-cards"><div class="xp-search" hidden><input type="search" aria-label="Search files" placeholder="Search files"><button data-op="Search" aria-label="Close search">×</button></div><section></section></div>
     </div>
-    <div class="explorer-status"></div>`;
+    ${projectOnly?`<div class="xp-filter-bar"><label>Files of type: <select data-filter-type><option value="pro" selected>KiCad project files (*.kicad_pro)</option><option value="all">All files (*.*)</option></select></label><button type="button" class="xp-button" data-op="Close">Cancel</button></div>`:''}
+    <div class="explorer-status"></div>
+    <div class="xp-openwith-overlay" hidden>
+      <section class="xp-openwith" role="dialog" aria-modal="true" aria-labelledby="xp-ow-title">
+        <header><strong id="xp-ow-title">Open With</strong><button type="button" data-ow-close aria-label="Close">×</button></header>
+        <div class="xp-ow-body">
+          <p class="xp-ow-prompt"></p>
+          <div class="xp-ow-list">
+            <a class="xp-ow-opt" data-ow-kicad href="#report/aceputer">${img('icons/icon_kicad_48.png')}<span><strong>KiCad</strong><small>Open report in KiCad viewer</small></span></a>
+            <a class="xp-ow-opt" data-ow-notepad href="#notepad/aceputer">${img('pc/notepad.png')}<span><strong>Notepad</strong><small>Open raw Markdown in Notepad</small></span></a>
+          </div>
+          <footer><button type="button" class="xp-button" data-ow-close>Cancel</button></footer>
+        </div>
+      </section>
+    </div>`;
    el.querySelector('.file-cards').classList.toggle('list-mode',el.dataset.list==='true');
    el.querySelector('aside').classList.toggle('tree-mode',el.dataset.tree==='true');
-   el.querySelector('[data-back]').onclick=()=>location.hash='explorer';
-   el.querySelector('[data-forward]').onclick=()=>location.hash='explorer/projects';
+   const stepHistory=delta=>{
+     const next=nav.index+delta;
+     if(next<0||next>=nav.stack.length)return;
+     nav.index=next;
+     const dest=nav.stack[next];
+     if(location.hash==='#'+dest){
+       open(dest);
+       return;
+     }
+     nav.moving=true;
+     location.hash=dest;
+   };
+   el.querySelector('[data-back]').onclick=()=>stepHistory(-1);
+   el.querySelector('[data-forward]').onclick=()=>stepHistory(1);
    const input=el.querySelector('input[type=search]');
    const addr=el.querySelector('.address'), paths=addr.querySelector('section');
+   const owOverlay=el.querySelector('.xp-openwith-overlay');
+   let owReturnFocus;
+   const closeOpenWith=()=>{
+     if(owOverlay.hidden)return;
+     owOverlay.hidden=true;
+     owReturnFocus?.focus({preventScroll:true});
+   };
+   const showOpenWith=(slug,trigger)=>{
+     owReturnFocus=trigger;
+     owOverlay.querySelector('.xp-ow-prompt').innerHTML=`Choose the program you want to use to open <strong>${escapeText(slug)}.md</strong>:`;
+     owOverlay.querySelector('[data-ow-kicad]').href='#report/'+slug;
+     owOverlay.querySelector('[data-ow-notepad]').href='#notepad/'+slug;
+     owOverlay.hidden=false;
+     owOverlay.querySelector('[data-ow-kicad]').focus();
+   };
    addr.onsubmit=e=>{
      e.preventDefault();
      const value=addr.querySelector('input').value.trim().toLowerCase().replace("'",'’');
@@ -105,8 +148,15 @@ function initDesktop(boards) {
    };
    const dismissMenus=()=>{el.querySelectorAll('.xp-menus details').forEach(m=>m.open=false);paths.hidden=true};
    el.onfocusout=e=>{if(!el.contains(e.relatedTarget))dismissMenus()};
-   el.onkeydown=e=>{if(e.key==='Escape'&&el.querySelector('.xp-menus details[open],.address section:not([hidden])')){dismissMenus();e.preventDefault()}};
+   el.onkeydown=e=>{
+     if(e.key==='Escape'&&!owOverlay.hidden){closeOpenWith();e.preventDefault();return}
+     if(e.key==='Escape'&&el.querySelector('.xp-menus details[open],.address section:not([hidden])')){dismissMenus();e.preventDefault()}
+   };
    el.onclick=e=>{
+     const owTrigger=e.target.closest('[data-open-md]');
+     if(owTrigger){dismissMenus();showOpenWith(owTrigger.dataset.openMd,owTrigger);return}
+     if(e.target===owOverlay||e.target.closest('[data-ow-close]')){closeOpenWith();return}
+     if(e.target.closest('.xp-ow-opt')){owOverlay.hidden=true;return}
      const summary=e.target.closest('.xp-menus summary');
      const wasOpen=summary?.parentNode.open;
      const op=e.target.closest('[data-op]')?.dataset.op;
@@ -124,22 +174,141 @@ function initDesktop(boards) {
        if(input.parentElement.hidden){input.value='';draw()}else input.focus();
      }else location.hash=({'Steven’s PC':'explorer',Projects:'explorer/projects','Open Projects':'explorer/projects','About Me':'about',Resume:'resume',Welcome:'welcome'})[op];
    };
+   const filterSelect=el.querySelector('[data-filter-type]');
    const draw=()=>{
      const q=input.value.trim().toLowerCase();
+     const onlyPro=projectOnly&&filterSelect?.value!=='all';
      let count=0;
-     const groups=inside?folders:[['Files and folders',files],...(q?folders:[])];
+     const sourceGroups=onlyPro?folders.slice(0,1):folders;
+     const groups=inside?sourceGroups:[['Files and folders',files],...(q?sourceGroups:[])];
      const html=groups.map(([title,items])=>{
        const matching=items.filter(item=>item[1].toLowerCase().includes(q));
        count+=matching.length;
-       return matching.length?`<h3>${title}</h3><div>`+matching.map(([url,name,pic,type])=>
-         `<a href="#${url}">${img(pic)}<span>${escapeText(name)}<small>${type}</small></span></a>`).join('')+'</div>':'';
+       return matching.length?`<h3>${title}</h3><div>`+matching.map(([url,name,pic,type])=>{
+         if(url.startsWith('open-md/')){
+           const slug=url.slice(8);
+           return `<button type="button" class="file-card" data-open-md="${slug}">${img(pic)}<span>${escapeText(name)}<small>${type}</small></span></button>`;
+         }
+         return `<a href="#${url}">${img(pic)}<span>${escapeText(name)}<small>${type}</small></span></a>`;
+       }).join('')+'</div>':'';
      }).join('');
      el.querySelector('.file-cards section').innerHTML=html||'<p>No matching files</p>';
-     el.querySelector('.explorer-status').textContent=count+' object'+(count===1?'':'s');
+     el.querySelector('.explorer-status').textContent=count+' object'+(count===1?'':'s')+(onlyPro?'  ·  *.kicad_pro':'');
    };
+   if(filterSelect)filterSelect.onchange=draw;
    input.oninput=draw;
-   input.onkeydown=e=>{if(e.key==='Enter')el.querySelector('.file-cards a')?.click()};
+   input.onkeydown=e=>{if(e.key==='Enter')el.querySelector('.file-cards :is(a,button[data-open-md])')?.click()};
    draw();
+ }
+ function notepad(win,task,slug){
+   const content=win.lastElementChild;
+   const hasDoc=Boolean(slug&&cards.some(p=>p.id===slug));
+   const filename=hasDoc?slug+'.md':'Untitled';
+   win.querySelector('.xp-caption strong').textContent=filename+' - Notepad';
+   content.innerHTML=`<nav class="xp-menus">
+     <details><summary>File</summary><div>
+       <button data-np="new">New</button>
+       <button data-np="save">Save As…</button>
+       ${hasDoc?`<button data-np="kicad">Open in KiCad</button>`:''}
+       <button data-np="exit">Exit</button>
+     </div></details>
+     <details><summary>Edit</summary><div>
+       <button data-np="selectall">Select All</button>
+       <button data-np="datetime">Time/Date</button>
+     </div></details>
+     <details><summary>Format</summary><div>
+       <button data-np="wrap">✓ Word Wrap</button>
+     </div></details>
+     <details><summary>View</summary><div>
+       <button data-np="status">✓ Status Bar</button>
+     </div></details>
+     <details><summary>Help</summary><div>
+       <button data-np="about">About Notepad</button>
+     </div></details>
+   </nav>
+   <textarea class="np-area" spellcheck="false" aria-label="Notepad text editor">${hasDoc?'Loading '+escapeText(filename)+'…':''}</textarea>
+   <div class="np-status">Ln 1, Col 1</div>`;
+   const area=content.querySelector('.np-area');
+   const bar=content.querySelector('.np-status');
+   let currentName=filename;
+   let wrapping=true;
+   let showStatus=true;
+   const updateCursor=()=>{
+     const pos=area.selectionStart||0;
+     const lines=area.value.slice(0,pos).split('\n');
+     bar.textContent=`Ln ${lines.length}, Col ${lines[lines.length-1].length+1}`;
+   };
+   const dismiss=()=>content.querySelectorAll('.xp-menus details').forEach(m=>m.open=false);
+   content.onfocusout=e=>{if(!content.contains(e.relatedTarget))dismiss()};
+   content.onkeydown=e=>{
+     if(e.key==='Escape'&&content.querySelector('.xp-menus details[open]')){dismiss();e.preventDefault()}
+   };
+   content.onclick=e=>{
+     const summary=e.target.closest('.xp-menus summary');
+     const wasOpen=summary?.parentNode.open;
+     const op=e.target.closest('[data-np]')?.dataset.np;
+     dismiss();
+     if(summary){e.preventDefault();summary.parentNode.open=!wasOpen;return}
+     if(!op)return;
+     if(op==='new'){
+       currentName='Untitled';
+       win.querySelector('.xp-caption strong').textContent='Untitled - Notepad';
+       area.value='';
+       area.focus();
+       updateCursor();
+     }else if(op==='save'){
+       const blob=new Blob([area.value],{type:'text/plain;charset=utf-8'});
+       const url=URL.createObjectURL(blob);
+       const a=document.createElement('a');
+       a.href=url;
+       a.download=currentName==='Untitled'?'untitled.txt':currentName;
+       a.click();
+       setTimeout(()=>URL.revokeObjectURL(url),1000);
+     }else if(op==='kicad'&&hasDoc){
+       location.hash='report/'+slug;
+     }else if(op==='exit'){
+       closeApp('notepad');
+     }else if(op==='selectall'){
+       area.focus();
+       area.select();
+       updateCursor();
+     }else if(op==='datetime'){
+       const stamp=new Date().toLocaleString();
+       area.setRangeText(stamp,area.selectionStart,area.selectionEnd,'end');
+       area.focus();
+       updateCursor();
+     }else if(op==='wrap'){
+       wrapping=!wrapping;
+       area.classList.toggle('nowrap',!wrapping);
+       e.target.closest('[data-np]').textContent=(wrapping?'✓ ':'\u00a0\u00a0 ')+'Word Wrap';
+     }else if(op==='status'){
+       showStatus=!showStatus;
+       bar.hidden=!showStatus;
+       e.target.closest('[data-np]').textContent=(showStatus?'✓ ':'\u00a0\u00a0 ')+'Status Bar';
+     }else if(op==='about'){
+       bar.hidden=false;
+       showStatus=true;
+       bar.textContent='Notepad — Windows XP-style text viewer/editor';
+     }
+   };
+   area.oninput=area.onclick=area.onkeyup=updateCursor;
+   if(hasDoc){
+     const req=(task.req||0)+1;
+     task.req=req;
+     fetch('reports/'+encodeURIComponent(slug)+'.md')
+       .then(res=>{if(!res.ok)throw new Error('Failed to load');return res.text()})
+       .then(text=>{
+         if(task.req!==req)return;
+         area.value=text;
+         area.setSelectionRange(0,0);
+         updateCursor();
+       })
+       .catch(()=>{
+         if(task.req!==req)return;
+         area.value=`Unable to load ${filename}.`;
+         updateCursor();
+       });
+   }
  }
  function makeWindow(id){
    const win=document.createElement('section');
@@ -163,7 +332,7 @@ function initDesktop(boards) {
    else if(id==='kicad'){
      content.classList.add('ki-start');
      mountKiCad(content,cards);
-   }else if(id!=='explorer')content.innerHTML='<div class="construction">Under construction</div>';
+   }else if(id!=='explorer'&&id!=='notepad')content.innerHTML='<div class="construction">Under construction</div>';
    installWindowControls(win,id);
    return win;
  }
@@ -184,7 +353,7 @@ function initDesktop(boards) {
  function installResizeHandles(win,id){
    // Measure the frame once per drag so the opposite edge stays anchored.
    const [minWidth,minHeight]=({
-     workspace:[360,405],explorer:[355,300],kicad:[320,325],welcome:[340,280]
+     workspace:[360,405],explorer:[355,300],kicad:[320,325],welcome:[340,280],notepad:[300,210]
    })[id]||[250,130];
    for(const edge of ['n','s','w','e','nw','ne','sw','se']){
      const grip=document.createElement('span');
@@ -291,7 +460,8 @@ function initDesktop(boards) {
    hidePopups();
    if(!target||target==='index')target=showWelcome()?'welcome':'desktop';
    let id=target.split('/')[0];
-   if(!['welcome','explorer','kicad','about','resume'].includes(id))id='desktop';
+   const slug=target.split('/')[1];
+   if(!['welcome','explorer','kicad','about','resume','notepad'].includes(id))id='desktop';
    if(id==='desktop'){
      for(const task of tasks.values())if(task.win)task.win.hidden=true;
      focusApp('');
@@ -306,8 +476,19 @@ function initDesktop(boards) {
    const changed=task.route!==target;
    task.route=target;
    if(id==='explorer' && changed){
-     explorer(task.win.lastElementChild,target==='explorer/projects');
-     task.win.querySelector('.xp-caption strong').textContent=target==='explorer/projects'?'Projects — File Explorer':'File Explorer';
+     const nav=task.history||(task.history={stack:[],index:-1,moving:false});
+     if(nav.moving)nav.moving=false;
+     else if(nav.stack[nav.index]!==target){
+       nav.stack.splice(nav.index+1);
+       nav.stack.push(target);
+       nav.index=nav.stack.length-1;
+     }
+     const projectOnly=target==='explorer/open-project';
+     const inProjects=target==='explorer/projects'||projectOnly;
+     explorer(task.win.lastElementChild,inProjects,nav,projectOnly);
+     task.win.querySelector('.xp-caption strong').textContent=projectOnly?'Open KiCad Project':inProjects?'Projects — File Explorer':'File Explorer';
+   }else if(id==='notepad' && changed){
+     notepad(task.win,task,slug);
    }
    focusApp(id);
  }
@@ -319,6 +500,7 @@ function initDesktop(boards) {
    if(active==='welcome')dismiss('welcome');
    const chooser=tasks.get('kicad');
    if(chooser)chooser.win.hidden=true;
+   if(tasks.get('explorer')?.route==='explorer/open-project')dismiss('explorer');
    const previous=tasks.get('workspace');
    if(previous?.project!==project){
      // Start new projects centered. Keep the position when changing editors.

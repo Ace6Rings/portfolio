@@ -48,7 +48,8 @@
 .welcome-app{--w:586px;--h:auto}
 .welcome-app .xp-content{display:flex;flex-direction:column;border:1px solid #003c9e}
 .greeting{flex:1 0 auto;background:#fff;display:flex;min-height:228px;border-bottom:1px solid #aca899}
-.processor{width:32%;flex:none;background:#327edc url(processor.svg) center/cover}
+.processor{width:32%;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(160deg,#4c96ef,#1563ce);box-shadow:inset -1px 0 0 #0a4299}
+.processor::before{content:"placeholder";font:bold 22px/1 Tahoma,"Trebuchet MS",sans-serif;letter-spacing:.06em;color:#ffffffcc;transform:rotate(-35deg);white-space:nowrap}
 .greeting article{align-self:center;padding:26px 26px 25px 28px}
 .greeting h1{font:bold 25px/1.2 "Trebuchet MS",Tahoma,sans-serif;letter-spacing:-.6px;color:#113b83;margin:0 0 15px}
 .greeting p{font:14px/1.53 Tahoma,sans-serif;margin:0 0 12px}
@@ -66,8 +67,12 @@
 .about-app,.resume-app{--w:456px;--h:207px}
 .construction{display:grid;place-items:center;height:100%;background:white;font:16px "Lucida Console",monospace;color:#363636;user-select:text}
 .explorer-app{--h:584px}
-.explorer-app .xp-content{display:flex;flex-direction:column}
-.explorer-bar,.address,.address div,.explorer-bar button,.explorer-bar a,.folder-view aside a,.file-cards a{display:flex;align-items:center}
+.explorer-app .xp-content,.notepad-app .xp-content{display:flex;flex-direction:column;position:relative}
+.notepad-app{--w:740px;--h:520px}
+.np-area{flex:1;min-height:0;width:100%;margin:0;padding:8px 10px;border:0;border-top:1px solid #999;background:#fff;color:#000;resize:none;font:13px/1.45 "Lucida Console",Consolas,"Courier New",monospace;outline:none;user-select:text;overflow:auto;white-space:pre-wrap}
+.np-area.nowrap{white-space:pre}
+.np-status{flex:none;border-top:1px solid #aca899;box-shadow:inset 0 1px #fff;padding:3px 8px;font-size:11px;color:#111;background:#ece9d8}
+.explorer-bar,.address,.address div,.explorer-bar button,.explorer-bar a,.folder-view aside a,.file-cards :is(a,button.file-card){display:flex;align-items:center}
 .explorer-bar,.address{gap:6px;border-bottom:1px solid #b5b5ac;border-top:1px solid #fff;padding:4px 9px;font-size:12px}
 .explorer-bar button,.explorer-bar a{gap:4px;padding:2px 5px;border:1px solid transparent}
 .explorer-bar button:hover:enabled,.explorer-bar a:hover{border:1px outset white;background:#fff5}
@@ -107,7 +112,7 @@
 .folder-view .tree-mode summary:before{content:'Folders';font-size:12px}
 .folder-view .tree-mode a:not(:first-of-type){margin-left:15px;border-left:1px dotted gray}
 .file-cards.list-mode section>div{display:block}
-.file-cards.list-mode a{min-height:26px;padding:2px 5px}
+.file-cards.list-mode :is(a,button.file-card){min-height:26px;padding:2px 5px}
 .file-cards.list-mode img{width:18px;height:18px}
 .file-cards.list-mode small{display:none}
 .address{color:#555;gap:9px}
@@ -123,11 +128,30 @@
 .file-cards h3{color:#0046b5;margin:14px 0 6px;font:bold 15px "Trebuchet MS",sans-serif}
 .file-cards h3:after{content:"";display:block;height:1px;background:linear-gradient(90deg,#76a3e4,transparent);margin-top:4px}
 .file-cards section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(216px,100%),1fr));gap:6px}
-.file-cards a{gap:11px;min-height:61px;padding:6px;word-break:break-word}
-.file-cards a:hover{background:#e3f0ff;outline:1px solid #a3caf8}
+.file-cards :is(a,button.file-card){gap:11px;min-height:61px;padding:6px;word-break:break-word;width:100%;text-align:left}
+.file-cards :is(a,button.file-card):hover{background:#e3f0ff;outline:1px solid #a3caf8}
 .file-cards img{width:40px;height:40px;flex:none}
 .file-cards small{display:block;color:#777;margin-top:3px;font-size:12px}
 .explorer-status{border-top:1px solid #b4b3a6;font-size:12px;padding:4px 6px}
+.xp-filter-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;background:#ece9d8;border-top:1px solid #b4b3a6;box-shadow:inset 0 1px #fff;font-size:12px}
+.xp-filter-bar label{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.xp-filter-bar select{font:inherit;padding:2px 6px;border:1px solid #7f9db9;background:#fff;color:#111;max-width:280px;min-width:0;flex:1}
+.xp-filter-bar .xp-button{padding:3px 14px;border-radius:3px;background:linear-gradient(#fff,#f4f4f1 60%,#dedbcf);border:1px solid #003c74;font-size:12px;white-space:nowrap}
+.xp-openwith-overlay{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#0f285433}
+.xp-openwith{width:min(360px,calc(100% - 24px));background:#ece9d8;border:2px solid #095af1;border-radius:6px 6px 3px 3px;box-shadow:0 8px 24px #0004;overflow:hidden}
+.xp-openwith header{display:flex;align-items:center;justify-content:space-between;padding:5px 7px 5px 10px;color:#fff;font:bold 13px "Trebuchet MS",Tahoma,sans-serif;background:linear-gradient(#5699ff,#0963ed 35%,#0a54d8)}
+.xp-openwith header button{width:20px;height:20px;border:1px solid #fff;border-radius:3px;background:linear-gradient(135deg,#ffa489,#dd2908 75%);color:#fff;font:bold 14px/1 Arial,sans-serif}
+.xp-ow-body{padding:12px 14px}
+.xp-ow-prompt{margin:0 0 10px;font-size:12px;line-height:1.45;color:#111}
+.xp-ow-list{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #7f9db9;padding:6px}
+.xp-ow-opt{display:flex;align-items:center;gap:10px;padding:7px 8px;border:1px solid transparent;border-radius:2px;color:#111}
+.xp-ow-opt:hover,.xp-ow-opt:focus-visible{background:#316ac5;color:#fff;outline:none}
+.xp-ow-opt:hover small,.xp-ow-opt:focus-visible small{color:#dceafa}
+.xp-ow-opt img{width:32px;height:32px;flex:none}
+.xp-ow-opt strong{display:block;font-size:13px}
+.xp-ow-opt small{display:block;font-size:11px;color:#555}
+.xp-ow-body footer{display:flex;justify-content:flex-end;margin-top:12px}
+.xp-ow-body footer .xp-button{padding:4px 14px;border-radius:3px;background:linear-gradient(#fff,#f4f4f1 60%,#dedbcf);border:1px solid #003c74;font-size:12px}
 #taskbar{position:relative;z-index:12;height:36px;flex:none;display:flex;align-items:stretch;background:linear-gradient(#1d59c4,#4587f5 6%,#2867e0 17%,#2562da 43%,#235bd6 70%,#2462df 87%,#1848b2);box-shadow:0 -1px 1px #1543a4;color:white}
 #start{height:100%;flex:none;margin-right:7px}
 #start img{height:100%;display:block}

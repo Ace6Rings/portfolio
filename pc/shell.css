@@ -56,9 +56,9 @@
 .greeting p:last-child{margin:0}
 .greeting strong{white-space:nowrap}
 .welcome-actions{padding:13px 15px;display:flex;align-items:center;gap:9px;border-top:1px solid white;font-size:12px}
-.welcome-actions label{flex:1;display:flex;align-items:center;gap:6px;cursor:pointer}
-.welcome-actions input{margin:0;accent-color:#1b63b7}
-.welcome-actions .xp-button{padding:5px 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:3px;background:linear-gradient(#fff,#f4f4f1 60%,#dedbcf);box-shadow:inset -1px -1px 1px #b5b3a6,inset 1px 1px 1px white,1px 1px #fff;border:1px solid #003c74;white-space:nowrap}
+.welcome-actions b{display:block;color:#103e85;font-size:15px;margin-bottom:4px}
+.welcome-actions .xp-button img{width:32px;height:32px}
+.welcome-actions .xp-button{flex:1;padding:11px 12px;display:flex;align-items:center;gap:10px;border-radius:3px;background:linear-gradient(#fff,#f4f4f1 60%,#dedbcf);box-shadow:inset -1px -1px 1px #b5b3a6,inset 1px 1px 1px white,1px 1px #fff;border:1px solid #003c74;white-space:nowrap}
 .xp-button img{width:18px;height:18px}
 .xp-button.primary{box-shadow:inset 0 0 0 2px #84bbf8,1px 1px #fff}
 .xp-button:hover{box-shadow:inset 0 0 0 2px #ffbe55,1px 1px #fff}
@@ -157,7 +157,7 @@
 #start img{height:100%;display:block}
 #start:hover{filter:brightness(1.12)}
 #start[aria-expanded=true],#start:active{filter:brightness(.86)}
-#tasks{display:flex;align-items:center;min-width:0;flex:1;gap:3px}
+#tasks{overflow-x:auto;scrollbar-width:thin;display:flex;align-items:center;min-width:0;flex:1;gap:3px}
 #tasks button{border-radius:4px;display:flex;align-items:center;gap:6px;padding:0 8px;height:28px;min-width:0;text-align:left;flex:0 1 170px;font-size:12px;background:linear-gradient(#5496fa,#3980f5 18%,#3b7ff0);border:1px solid #2b60bf;box-shadow:inset 1px 1px 1px #88b2ff,inset -1px -1px 1px #1851bb}
 #tasks span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tasks img,#tray img{height:17px;width:17px}
@@ -200,7 +200,7 @@
  .greeting h1{font-size:20px}
  .greeting p{font:13px/1.4 Tahoma,sans-serif}
  .welcome-actions{flex-wrap:wrap;justify-content:center;padding:10px;gap:8px}
- .welcome-actions label{order:1;flex-basis:100%;justify-content:center;margin-top:5px}
+ .welcome-actions a.xp-button{flex-basis:235px;white-space:normal}
  .welcome-actions a.xp-button{padding:6px 10px}
  .folder-view aside{display:none}
  .explorer-bar{gap:3px;padding:3px}

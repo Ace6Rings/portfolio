@@ -11,7 +11,7 @@ function pathFor(page){
 }
 const visible={grid:true,wires:true,labels:true,frame:true,pins:true,parts:true,cross:false};
 const commands={
- manager:['project_kicad','Project Manager'],leave:['project_close','Close project'],sidebar:['hierarchy_nav','Toggle sidebar'],open:['open_project','Open project file'],
+ manager:['project_kicad','Project Manager'],leave:['project_close','Close project'],close:['project_close','Close editor'],sidebar:['hierarchy_nav','Toggle sidebar'],open:['open_project','Open project file'],
  print:['print_button','Print'],find:['find','Find a file'],copy:['copy','Copy page link'],
  back:['left','Previous sheet'],forward:['right','Next sheet'],parent:['up','Parent sheet'],root:['icon_eeschema_24','Schematic Editor'],
  pcb:['icon_pcbnew_24','PCB Editor'],plus:['zoom_in','Zoom in'],minus:['zoom_out','Zoom out'],fit:['zoom_fit_in_page','Fit to window'],
@@ -38,7 +38,7 @@ function menus(){
   {File:['manager','open','root','pcb'],Edit:['undo','redo','delete','copy','find'],View:['sidebar','reset','fullscreen'],Tools:['projects','reports','source']};
  if(view==='pcb')groups.View.shift();
  if(view==='manager')groups.File.shift();
- groups.File.push('leave');
+ groups.File.push(view==='manager'?'leave':'close');
  if(!current?.html&&view==='editor')groups.File.splice(2,1);
  $('#menus').innerHTML=tools('sidebar')+Object.entries({...groups,Preferences:['theme'],Help:['help']}).map(([name,items])=>
   `<details><summary>${name}</summary><div>${items.map(id=>
@@ -73,7 +73,6 @@ function branch(s){
 function openProject(p){
  project=p;
  board=boards.find(b=>b.id===p.id);
- showDie(board);
  const root=pathFor('schematic'), report=pathFor('report'), pcb=pathFor('pcb');
  const heading=p.title;
  sheets=[
@@ -140,6 +139,7 @@ function showPage(target){
  if(part==='pcb'&&!board)current=sheetById(pathFor('report'));
  document.body.className=view;
  const inManager=view==='manager';
+ if(inManager||view==='pcb')showDie(board);
  $('#side-title').textContent=inManager?'Project Files':'Schematic Hierarchy';
  menus();
  const path=[];
@@ -204,6 +204,7 @@ function zoomBy(mult,x=drawing.clientWidth/2,y=drawing.clientHeight/2) {
   paint();
 }
 function run(id){
+ if(id==='close')return parent.pcShell.closeEditor(window);
  if(id==='leave'){
    parent.pcShell.leaveProject(project.id);
    return;
@@ -328,7 +329,7 @@ document.addEventListener('keydown',e=>{
    }
  }
  if(key==='escape'&&narrow&&treeOpen)return run('sidebar');
- if(key==='escape'&&view==='manager')return run('leave');
+ if(key==='escape'&&view==='manager')return;
  if(key==='escape')return run(view==='pcb'?'manager':mode!=='select'?'select':'parent');
  if(e.target.closest('.die'))return;
  const action=e.ctrlKey||e.metaKey?key==='k'?'find':null:view==='editor'?
@@ -442,7 +443,7 @@ new ResizeObserver(([entry])=>{
   treeOpen=!narrow;
   if(current)sync();
 }).observe($('#workbench'));
-document.addEventListener('pointerdown',()=>parent.pcShell.activate(project.id),true);
+document.addEventListener('pointerdown',()=>parent.pcShell.activate(window),true);
 showPage(parent.pcShell.pageFor(window));
 let previousSize='';
 new ResizeObserver(()=>{

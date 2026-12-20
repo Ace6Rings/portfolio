@@ -51,7 +51,7 @@
   const width = cfg.width, height = cfg.height, thickness = 40;
   const umPerUnit = cfg.umPerUnit ?? 1;
   const corners = [[0, 0], [width, 0], [width, height], [0, height]];
-  let angle, tilt, zoom, panX, panY, frame;
+  let angle, tilt, fitAngle, fitTilt, zoom, panX, panY, frame;
   let lightX = 0, lightY = 0;
 
   function requestDraw() {
@@ -221,10 +221,17 @@
   function moveTo(to) {
     // Follow the short arc even after several rotations.
     const delta = angle - to.angle;
+    const fitDelta = fitAngle - to.angle;
     transition = {
       start: performance.now(),
-      from: {angle: to.angle + Math.atan2(Math.sin(delta), Math.cos(delta)), tilt, zoom, panX, panY, gap},
-      to: {...to, gap: exploded && solo < 0 ? 1 : 0}
+      from: {
+        angle: to.angle + Math.atan2(Math.sin(delta), Math.cos(delta)),
+        tilt,
+        fitAngle: to.angle + Math.atan2(Math.sin(fitDelta), Math.cos(fitDelta)),
+        fitTilt,
+        zoom, panX, panY, gap
+      },
+      to: {...to, fitAngle: to.angle, fitTilt: to.tilt, gap: exploded && solo < 0 ? 1 : 0}
     };
     requestDraw();
   }
@@ -236,6 +243,8 @@
     const mix = name => t === 1 ? to[name] : from[name]+(to[name]-from[name])*t;
     angle = mix('angle');
     tilt = mix('tilt');
+    fitAngle = mix('fitAngle');
+    fitTilt = mix('fitTilt');
     zoom = from.zoom * Math.pow(to.zoom / from.zoom, t);
     panX = zoom * ((1-t)*from.panX/from.zoom + t*to.panX/to.zoom);
     panY = zoom * ((1-t)*from.panY/from.zoom + t*to.panY/to.zoom);
@@ -246,7 +255,7 @@
 
   function stopTransition() {
     if (!transition) return;
-    ({ angle,tilt,zoom,panX,panY,gap } = transition.to);
+    ({ angle,tilt,fitAngle,fitTilt,zoom,panX,panY,gap } = transition.to);
     transition = null;
   }
 
@@ -255,6 +264,8 @@
     gap = exploded && solo < 0 ? 1 : 0;
     angle = top ? 0 : gap ? stackView.angle : assembledView.angle;
     tilt = top ? 0 : gap ? stackView.tilt : assembledView.tilt;
+    fitAngle = angle;
+    fitTilt = tilt;
     zoom = 1;
     panX = panY = 0;
     requestDraw();
@@ -455,8 +466,10 @@
     });
     const depth = solo < 0 ? thickness : 0;
     const topZ = solo >= 0 ? 1.05 : base + stack.length*spacing;
-    const boxW = Math.abs(c) * width + Math.abs(s) * height;
-    const boxH = (Math.abs(s)*width + Math.abs(c)*height)*t + (depth+topZ)*u;
+    const fc = Math.cos(fitAngle), fs = Math.sin(fitAngle);
+    const ft = Math.cos(fitTilt), fu = Math.sin(fitTilt);
+    const boxW = Math.abs(fc) * width + Math.abs(fs) * height;
+    const boxH = (Math.abs(fs)*width + Math.abs(fc)*height)*ft + (depth+topZ)*fu;
     const {left, right} = margins();
     const narrow = die.clientWidth < 540;
     const space = w - left - right;

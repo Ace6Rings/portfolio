@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Steven Xie — Student</title>
   <script>
     try {
-      if (localStorage.getItem('portfolio-theme') === 'dark') document.documentElement.classList.add('dark');
+      if (localStorage.getItem('portfolio-theme') === 'light') document.documentElement.classList.remove('dark');
     } catch {}
   </script>
   <link rel="stylesheet" href="viewer/die.css?v=7" />
@@ -14,7 +14,7 @@
   <script defer src="viewer/aceputer/metal.js"></script>
   <script defer src="viewer/prisms.js?v=5"></script>
   <script defer src="viewer/layout.js?v=9"></script>
-  <script defer src="viewer/die.js?v=8"></script>
+  <script defer src="viewer/die.js?v=9"></script>
   <meta name="description" content="A simple index of my engineering projects and build notes." />
   <meta property="og:title" content="Steven Xie — Student" />
   <meta property="og:description" content="A simple index of my engineering projects and build notes." />
@@ -26,6 +26,7 @@
     rel="stylesheet"
   />
   <style>
+    html { background-color: #f7faf9; }
     body {
       max-width: 960px;
       margin: 0 auto;
@@ -33,14 +34,14 @@
       font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif;
       font-size: 16px;
       line-height: 1.65;
-      color: #171717;
-      background-color: #ffffff;
+      color: #1a2421;
+      background-color: #f7faf9;
     }
     @media (min-width: 768px) {
       body { padding: 40px 40px 64px; }
     }
     h1, h2, h3, h4, h5, h6 {
-      color: #000000;
+      color: #0f1715;
       line-height: 1.3;
       margin-top: 0;
     }
@@ -50,22 +51,28 @@
     h4 { font-size: 1.05rem; margin-top: 1.25rem; margin-bottom: 0.4rem; }
     h5 { font-size: 1rem; margin-top: 1rem; margin-bottom: 0.35rem; }
     h6 { font-size: 0.95rem; margin-top: 0.85rem; margin-bottom: 0.3rem; }
-    a { color: #0000ee; text-decoration: underline; text-underline-offset: 2px; }
-    a:hover { color: #0000aa; }
-    a:visited { color: #551a8b; }
-    hr { border: 0; border-top: 1px solid #d4d4d4; margin: 1.5rem 0; }
-    hr.light { border-top: 1px solid #e5e5e5; margin: 1.5rem 0; }
+    a { color: #176253; text-decoration: underline; text-underline-offset: 2px; }
+    a:hover { color: #0e4238; }
+    a:visited { color: #534185; }
+    hr { border: 0; border-top: 1px solid #cfd9d6; margin: 1.5rem 0; }
+    hr.light { border-top: 1px solid #dfe7e4; margin: 1.5rem 0; }
     .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 1.5rem;
-      border-bottom: 1px solid #d4d4d4;
+      border-bottom: 1px solid #cfd9d6;
       padding-bottom: 1rem;
       font-size: 0.9rem;
     }
+    .topbar nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.5rem;
+    }
     .intro { padding: 2rem 0 1.25rem; }
-    .subtitle { color: #404040; margin-top: 0.25rem; margin-bottom: 0; }
+    .subtitle { color: #3c4f49; margin-top: 0.25rem; margin-bottom: 0; }
     .bio { margin-top: 1rem; max-width: 72ch; }
     .contact-nav { margin-top: 1rem; font-size: 0.9rem; }
     .section-block { padding: 0.5rem 0; }
@@ -73,7 +80,7 @@
     .meta {
       font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.8rem;
-      color: #525252;
+      color: #4d605a;
       margin-top: 0.15rem;
       margin-bottom: 0.5rem;
     }
@@ -82,33 +89,34 @@
       font-size: 0.8rem;
       white-space: nowrap;
     }
-    .muted { color: #525252; font-size: 0.95rem; }
+    .muted { color: #4d605a; font-size: 0.95rem; }
     .table-wrap { overflow-x: auto; margin-top: 1rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { border: 1px solid #d4d4d4; padding: 8px 12px; text-align: left; }
-    th { background-color: #f5f5f5; font-weight: 600; color: #000000; }
-    tr:hover td { background-color: #fafafa; }
+    th, td { border: 0; border-bottom: 1px solid #cfd9d6; padding: 9px 12px; text-align: left; }
+    th { background-color: #ecf2f0; font-weight: 600; color: #0f1715; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tr:hover td { background-color: #f1f6f4; }
     .report-cta { font-weight: 600; }
     .links { font-size: 0.9rem; margin-top: 0.75rem; }
     details { margin: 0.75rem 0; }
     summary { cursor: pointer; font-weight: 600; }
     summary:hover { text-decoration: underline; }
-    .report-summary { font-size: 1.25rem; color: #000000; margin-bottom: 0.75rem; }
+    .report-summary { font-size: 1.25rem; color: #0f1715; margin-bottom: 0.75rem; }
     .report-body { padding-top: 0.5rem; max-width: 74ch; }
     .report-body h3 { font-size: 1.45rem; margin-top: 1.5rem; margin-bottom: 0.5rem; }
     .report-body h4 { font-size: 1.2rem; margin-top: 1.25rem; margin-bottom: 0.4rem; }
     .report-body h5 { font-size: 1.05rem; margin-top: 1rem; margin-bottom: 0.35rem; }
     .report-body h6 { font-size: 0.98rem; margin-top: 0.85rem; margin-bottom: 0.3rem; }
     .report-topbar {
-      border-bottom: 1px solid #d4d4d4;
+      border-bottom: 1px solid #cfd9d6;
       padding-bottom: 1rem;
       margin-bottom: 1.5rem;
       font-size: 0.9rem;
     }
     .report-header p { max-width: 74ch; }
     .notes-box {
-      border: 1px solid #d4d4d4;
-      background-color: #fafafa;
+      border: 1px solid #cfd9d6;
+      background-color: #eef3f1;
       padding: 1rem;
       margin: 1.25rem 0;
       font-size: 0.9rem;
@@ -120,14 +128,20 @@
       max-height: 480px;
       width: auto;
       height: auto;
-      border: 1px solid #d4d4d4;
-      background-color: #fafafa;
+      border: 1px solid #cfd9d6;
+      background-color: #eef3f1;
       display: block;
     }
-    figcaption { font-size: 0.8rem; color: #525252; margin-top: 0.35rem; }
+    img[src*="badge.svg"] {
+      display: inline-block;
+      border: 0;
+      background: transparent;
+      vertical-align: middle;
+    }
+    figcaption { font-size: 0.8rem; color: #4d605a; margin-top: 0.35rem; }
     pre {
-      background-color: #fafafa;
-      border: 1px solid #d4d4d4;
+      background-color: #eef3f1;
+      border: 1px solid #cfd9d6;
       padding: 12px 14px;
       overflow-x: auto;
       font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -136,14 +150,14 @@
     code {
       font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.875em;
-      background-color: #f5f5f5;
-      border: 1px solid #e5e5e5;
+      background-color: #ecf2f0;
+      border: 1px solid #d9e2df;
       padding: 1px 4px;
     }
     pre code { background-color: transparent; border: 0; padding: 0; }
     blockquote {
-      border: 1px solid #d4d4d4;
-      background-color: #fafafa;
+      border: 1px solid #cfd9d6;
+      background-color: #eef3f1;
       padding: 10px 14px;
       margin: 1rem 0;
       font-style: italic;
@@ -153,13 +167,14 @@
     .topbar .theme-switch {
       margin-left: auto;
       color: inherit;
-      border: 1px solid #bcc8c4;
+      border: 1px solid #cfd9d6;
       border-radius: 4px;
       background: transparent;
       padding: 4px 9px;
       font: inherit;
       cursor: pointer;
     }
+    .topbar .theme-switch:hover { background-color: #ecf2f0; }
     html.dark { color-scheme: dark; background: #101615; }
     .dark body { background: #101615; color: #d6e0dc; }
     .dark :is(h1,h2,h3,h4,h5,h6,th,.report-summary) { color: #f1f6f4; }
@@ -168,10 +183,11 @@
     .dark a:visited { color: #c1b3f4; }
     .dark a:hover { color: #c7fff1; }
     .dark :is(.topbar,.report-topbar,hr,th,td,.theme-switch) { border-color: #364843; }
-    .dark :is(th,tr:hover td,.notes-box,pre,blockquote,code,img) {
+    .dark :is(th,tr:hover td,.notes-box,pre,blockquote,code,img:not([src*="badge.svg"])) {
       background-color: #182320;
       border-color: #364843;
     }
+    .dark .topbar .theme-switch:hover { background-color: #182320; }
     .dark pre code { background: transparent; }
     [hidden] { display: none !important; }
   </style>
@@ -182,9 +198,11 @@
 <body>
   <header class="topbar">
     <nav aria-label="Primary navigation">
-      <a href="#projects">Projects</a> &nbsp;&nbsp;&nbsp; <a href="#index">Index</a> &nbsp;&nbsp;&nbsp; <a href="#gds">3D GDS</a>
+      <a href="#projects">Projects</a>
+      <a href="#index">Index</a>
+      <a href="#gds">3D GDS</a>
     </nav>
-    <button type="button" class="theme-switch" aria-label="Dark mode" aria-pressed="false">Dark mode</button>
+    <button type="button" class="theme-switch" aria-label="Dark mode" aria-pressed="true">Light mode</button>
   </header>
 
   <main id="top">

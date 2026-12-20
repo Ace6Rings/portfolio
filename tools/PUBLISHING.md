@@ -1,0 +1,23 @@
+# Publish a project sheet
+
+Run these commands from the portfolio folder. The website is read-only for visitors. Publishing requires write access to the repository or host. Keep private drafts outside the published folder.
+
+1. Install the renderer once with `python -m pip install -r tools/requirements.txt`.
+2. Add a UTF-8 file such as `reports/my-board.md`. Use lowercase letters, digits and hyphens in the filename. Start with a plain title on the first line.
+
+   ```md
+   # My Board
+
+   A short description.
+
+   2026 · [Repository](https://github.com/your-account/my-board)
+
+   ## Design
+
+   Write the report here.
+   ```
+
+3. Run `python tools/build_reports.py` after editing, adding or removing reports. It regenerates `reports.js`. The project symbols, hierarchy and search use that list in filename order. Keep `aceputerv2.md` at its current path to retain the chip viewer.
+4. Open `index.html` locally to check the result. Publish the updated Markdown, generated `reports.js`, and any new assets with the rest of the site.
+
+Use Markdown for links, images, tables and fenced code. Raw HTML appears as text. Relative media paths start in the folder containing `index.html`. The names `index`, `root`, `about`, `projects`, `resume`, `gds` and the prefixes `proj-` and `report-proj-` are reserved for navigation.

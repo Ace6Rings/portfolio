@@ -12,36 +12,29 @@
   <link rel="stylesheet" href="viewer/die.css?v=7">
   <link rel="stylesheet" href="drawing.css">
   <link rel="stylesheet" href="report.css">
-  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="desktop.css?v=3">
   <script defer src="reports.js"></script>
   <script defer src="drawing.js"></script>
   <link rel="stylesheet" href="kicad-start.css">
-  <link rel="stylesheet" href="pc/shell.css">
+  <link rel="stylesheet" href="pc/shell.css?v=3">
+  <link rel="stylesheet" href="pc/workspace.css?v=2">
   <script defer src="viewer/metal.js"></script>
   <script defer src="viewer/aceputer/metal.js"></script>
   <script defer src="viewer/prisms.js?v=5"></script>
   <script defer src="viewer/layout.js?v=9"></script>
-  <script defer src="viewer/die.js?v=12"></script>
+  <script defer src="viewer/die.js?v=14"></script>
   <script defer src="kicad-start.js"></script>
-  <script defer src="pc/shell.js"></script>
-  <script defer src="desktop.js?v=3"></script>
+  <script defer src="pc/shell.js?v=3"></script>
+  <script defer src="desktop.js?v=5"></script>
 </head>
 <body class="computer">
-  <main id="pc" aria-label="Steven Xie's desktop">
+  <div id="pc" aria-label="Steven Xie's desktop">
     <nav id="shortcuts" aria-label="Desktop shortcuts"></nav>
     <div id="windows"></div>
-  </main>
+  </div>
   <div id="workbench" hidden>
   <header id="chrome">
-    <div id="titlebar">
-      <a href="#kicad" id="app" title="Project Manager"></a>
-      <div class="window-actions">
-        <button data-minimize title="Minimize" aria-label="Minimize">―</button>
-        <button id="theme" class="theme-switch" aria-label="Dark mode"><svg viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g><path class="moon" d="M20 14a9 9 0 0 1-10-11A9 9 0 1 0 20 14Z"/></svg></button>
-        <button data-cmd="fullscreen" title="Toggle full screen" aria-label="Toggle full screen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
-        <a id="close-view" href="#kicad" title="Return to Project Manager" aria-label="Return to Project Manager">×</a>
-      </div>
-    </div>
+    <button id="theme" class="theme-switch" aria-label="Dark mode" title="Toggle theme"><img src="icons/contrast_mode_24.png" alt=""></button>
     <nav id="menus" aria-label="Application menus"></nav>
     <div class="toolbar" id="toolbar" role="toolbar" aria-label="Schematic tools"></div>
     <div id="boardbar"></div>
@@ -56,7 +49,7 @@
     </aside>
     <div id="launcher">
       <div class="identity"><h1></h1><p></p></div>
-      <section><h2>Editors<a id="mobile-report">Read report ↗</a></h2><div id="editors"></div></section>
+      <section><h2>Editors<a id="mobile-report">Read report</a></h2><div id="editors"></div></section>
       <section><h2>Documentation</h2><div id="launch-reports"></div></section>
       <a class="github" href="https://github.com/Ace6Rings" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.15c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.19-3.11-.12-.29-.52-1.47.11-3.07 0 0 .98-.31 3.19 1.19a11.1 11.1 0 0 1 5.82 0c2.21-1.5 3.19-1.19 3.19-1.19.63 1.6.23 2.78.11 3.07a4.5 4.5 0 0 1 1.19 3.11c0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
@@ -78,7 +71,7 @@
             </figcaption>
             <div class="die-settings" hidden>
               <label class="die-mode" title="Performance mode">
-                <input type="checkbox" role="switch" aria-label="Performance mode" /> <span>Performance mode</span>
+                <input type="checkbox" role="switch" aria-label="Performance mode" /> <span>Performance mode</span><span class="compact-mode">Fast</span>
               </label>
               <label class="die-brightness" title="Die brightness">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
@@ -151,7 +144,7 @@
         </svg>
         <div id="preview-tools"></div>
       </div>
-      <div id="preview-foot"><div><strong></strong><small></small></div><a>Open PCB Editor ↗</a></div>
+      <div id="preview-foot"><div><strong></strong><small></small></div><a>Open PCB Editor</a></div>
     </section>
     <nav class="rail" id="left" aria-label="Display tools"></nav>
     <div id="drawing"><svg id="paper" role="group" aria-label="Interactive schematic"></svg></div>

@@ -1,9 +1,10 @@
-// The desktop owns navigation until the user opens a specific project.
+// Apps and the active project share the XP window manager.
 function initDesktop(boards) {
  const get = selector => document.querySelector(selector);
  const windows = get('#windows');
  const programs = {
   explorer: ['File Explorer','pc/computer.ico'],
+  workspace: ['Project','icons/icon_kicad_48.png'],
   kicad: ['KiCad','icons/icon_kicad_48.png'],
   projects: ['Projects','pc/folder.png'],
   about: ['About Me','pc/people.ico'],
@@ -31,7 +32,7 @@ function initDesktop(boards) {
    ['Project reports',cards.map(p=>['report/'+p.id,p.id+'.md','pc/notepad.png','Markdown document'])],
    ['Chip layouts',cards.filter(p=>p.hasBoard).map(p=>['pcb/'+p.id,p.title+'.gds','icons/icon_pcbnew_48.png','GDS layout'])]
  ];
- let active='', serial=1, shellActive=true;
+ let active='', serial=1;
  const tasks=new Map();
  const names=['explorer','kicad','projects','about','resume','github'];
  get('#shortcuts').innerHTML=names.map(shortcut).join('');
@@ -154,7 +155,11 @@ function initDesktop(boards) {
     </header><div class="xp-content"></div>`;
    const content=win.lastElementChild;
    windows.append(win);
-   if(id==='welcome')welcome(content);
+   if(id==='workspace'){
+     const bench=get('#workbench');
+     content.replaceWith(bench);
+     bench.hidden=false;
+   }else if(id==='welcome')welcome(content);
    else if(id==='kicad'){
      content.classList.add('ki-start');
      mountKiCad(content,cards);
@@ -169,21 +174,64 @@ function initDesktop(boards) {
    win.style.top=top+'px';
    win.style.transform='none';
  }
+ function setMaximized(win,expanded){
+   const max=win.querySelector('.xp-caption .max');
+   win.classList.toggle('expanded',expanded);
+   max.title=expanded?'Restore':'Maximize';
+   max.setAttribute('aria-label',max.title);
+   if(!expanded&&!win.hidden&&win.style.left)clampToScreen(win,win.offsetLeft,win.offsetTop);
+ }
+ function installResizeHandles(win,id){
+   // Measure the frame once per drag so the opposite edge stays anchored.
+   const [minWidth,minHeight]=({
+     workspace:[360,405],explorer:[355,300],kicad:[320,325],welcome:[340,280]
+   })[id]||[250,130];
+   for(const edge of ['n','s','w','e','nw','ne','sw','se']){
+     const grip=document.createElement('span');
+     grip.className='resize-grip '+edge;
+     grip.setAttribute('aria-hidden','true');
+     win.firstElementChild.after(grip);
+     let start;
+     grip.onpointerdown=e=>{
+       if(e.button!==0||!e.isPrimary||win.classList.contains('expanded'))return;
+       e.preventDefault();
+       const frame=win.getBoundingClientRect();
+       const area=windows.getBoundingClientRect();
+       start={frame,area,x:e.clientX,y:e.clientY};
+       grip.setPointerCapture(e.pointerId);
+     };
+     grip.onpointermove=e=>{
+       if(!start||!grip.hasPointerCapture(e.pointerId))return;
+       const {frame,area,x,y}=start;
+       const dx=e.clientX-x,dy=e.clientY-y;
+       const w=Math.min(minWidth,frame.width),h=Math.min(minHeight,frame.height);
+       let {left,top,right,bottom}=frame;
+       if(edge.includes('w'))left=Math.max(area.left,Math.min(left+dx,right-w));
+       if(edge.includes('e'))right=Math.min(area.right,Math.max(right+dx,left+w));
+       if(edge.includes('n'))top=Math.max(area.top,Math.min(top+dy,bottom-h));
+       if(edge.includes('s'))bottom=Math.min(area.bottom,Math.max(bottom+dy,top+h));
+       win.classList.add('resized');
+       Object.assign(win.style,{
+         transform:'none',left:(left-area.left)+'px',top:(top-area.top)+'px',
+         width:(right-left)+'px',height:(bottom-top)+'px'
+       });
+     };
+     grip.onlostpointercapture=()=>start=null;
+   }
+ }
  function installWindowControls(win,id){
+   installResizeHandles(win,id);
    const caption=win.firstElementChild;
    const max=caption.querySelector('.max');
-   const maximize=()=>{
-     if(!max)return;
-     const expanded=win.classList.toggle('expanded');
-     max.title=expanded?'Restore':'Maximize';
-     max.setAttribute('aria-label',max.title);
-     if(!expanded&&win.style.left)clampToScreen(win,win.offsetLeft,win.offsetTop);
-   };
+   const maximize=()=>{if(max)setMaximized(win,!win.classList.contains('expanded'))};
    if(max)max.onclick=maximize;
    caption.ondblclick=e=>{if(!e.target.closest('button'))maximize()};
    caption.querySelector('.min').onclick=()=>minimize(id);
-   caption.querySelector('.close').onclick=()=>closeApp(id);
-   win.onpointerdown=e=>{
+   caption.querySelector('.close').onclick=()=>{
+     if(id==='workspace')run(view==='manager'?'leave':'manager');
+     else closeApp(id);
+   };
+   win.onpointerdown=win.onfocusin=()=>{
      if(active!==id){
        history.replaceState(null,'','#'+tasks.get(id).route);
        focusApp(id);
@@ -191,7 +239,7 @@ function initDesktop(boards) {
    };
    let drag;
    caption.onpointerdown=e=>{
-     if(e.button||e.target.closest('button')||win.classList.contains('expanded')||innerWidth<=650)return;
+     if(e.button||e.target.closest('button')||win.classList.contains('expanded'))return;
      const rect=win.getBoundingClientRect();
      drag=[e.clientX-rect.left,e.clientY-rect.top];
      caption.setPointerCapture(e.pointerId);
@@ -207,17 +255,17 @@ function initDesktop(boards) {
    for(const [key,obj] of tasks){
      obj.win?.classList.toggle('inactive',key!==id);
    }
-   if(task?.win&&shellActive){
+   if(task?.win){
      task.win.hidden=false;
      task.win.style.zIndex=++serial;
      if(task.win.style.left&&!task.win.classList.contains('expanded'))clampToScreen(task.win,task.win.offsetLeft,task.win.offsetTop);
    }
-   document.title=(id?programs[id][0]+' — ':'')+'Steven Xie’s PC';
+   document.title=id==='workspace'?task.title:(id?programs[id][0]+' — ':'')+'Steven Xie’s PC';
    taskButtons();
  }
  function taskButtons(){
-   get('#tasks').innerHTML=Array.from(tasks,([id,task])=>
-     `<button data-task="${id}" aria-pressed="${active===id}" title="${programs[id][0]}">${appIcon(id)}<span>${id==='kicad'&&task.route!=='kicad'?'KiCad — Project':programs[id][0]}</span></button>`).join('');
+   get('#tasks').innerHTML=Array.from(tasks.keys(),id=>
+     `<button data-task="${id}" aria-pressed="${active===id}" title="${escapeText(programs[id][0])}">${appIcon(id)}<span>${escapeText(programs[id][0])}</span></button>`).join('');
  }
  function dismiss(id){
    tasks.get(id)?.win?.remove();
@@ -241,8 +289,6 @@ function initDesktop(boards) {
  }
  function open(target){
    hidePopups();
-   shellActive=true;
-   get('#pc').hidden=false;
    if(!target||target==='index')target=showWelcome()?'welcome':'desktop';
    let id=target.split('/')[0];
    if(!['welcome','explorer','kicad','about','resume'].includes(id))id='desktop';
@@ -257,27 +303,46 @@ function initDesktop(boards) {
      task={win:makeWindow(id)};
      tasks.set(id,task);
    }
+   const changed=task.route!==target;
    task.route=target;
-   if(id==='explorer'){
+   if(id==='explorer' && changed){
      explorer(task.win.lastElementChild,target==='explorer/projects');
      task.win.querySelector('.xp-caption strong').textContent=target==='explorer/projects'?'Projects — File Explorer':'File Explorer';
    }
    focusApp(id);
  }
- function workbench(hash){
+ // Keep a single project document, even when the chooser or Explorer has focus.
+ const workspace=makeWindow('workspace');
+ workspace.hidden=true;
+ function workbench(hash,project,title,icon,manager){
    hidePopups();
-   shellActive=false;
-   get('#pc').hidden=true;
    if(active==='welcome')dismiss('welcome');
-   let task=tasks.get('kicad');
-   if(!task){
-     task={win:makeWindow('kicad')};
-     tasks.set('kicad',task);
+   const chooser=tasks.get('kicad');
+   if(chooser)chooser.win.hidden=true;
+   const previous=tasks.get('workspace');
+   if(previous?.project!==project){
+     // Start new projects centered. Keep the position when changing editors.
+     workspace.classList.remove('resized');
+     for(const key of ['left','top','width','height','transform'])workspace.style.removeProperty(key);
+     setMaximized(workspace,false);
    }
-   task.win.hidden=true;
-   task.route=hash;
-   active='kicad';
-   taskButtons();
+   workspace.setAttribute('aria-label',title);
+   const caption=workspace.firstElementChild;
+   caption.querySelector('strong').textContent=title;
+   caption.querySelector('img').src=icon;
+   const close=caption.querySelector('.close');
+   close.title=manager?'Close project':'Back to Project Manager';
+   close.setAttribute('aria-label',close.title);
+   programs.workspace=[project.title,icon];
+   tasks.set('workspace',{win:workspace,route:hash,title,project});
+   focusApp('workspace');
+   return previous?.route===hash;
+ }
+ function leaveProject(){
+   workspace.hidden=true;
+   active='';
+   tasks.delete('workspace');
+   location.hash='kicad';
  }
  get('#tasks').onclick=e=>{
    const task=e.target.closest('[data-task]')?.dataset.task;
@@ -286,7 +351,6 @@ function initDesktop(boards) {
    else location.hash=tasks.get(task).route;
  };
  get('#show-desktop').onclick=()=>location.hash='desktop';
- get('[data-minimize]').onclick=()=>minimize('kicad');
  function clock(){
    const time=new Date();
    get('#clock').textContent=time.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
@@ -322,7 +386,7 @@ function initDesktop(boards) {
    if(!menu.hidden||!get('#calendar').hidden){
      hidePopups();
      e.preventDefault();
-   }else if(shellActive&&active&&!e.defaultPrevented){
+   }else if(active&&active!=='workspace'&&!e.defaultPrevented){
      closeApp(active);
      e.preventDefault();
    }
@@ -331,5 +395,5 @@ function initDesktop(boards) {
    for(const {win} of tasks.values())if(win?.style.left&&!win.hidden&&!win.classList.contains('expanded'))
      clampToScreen(win,win.offsetLeft,win.offsetTop);
  });
- return {open,workbench};
+ return {open,workbench,leaveProject,isActive:()=>active==='workspace'};
 }

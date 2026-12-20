@@ -19,15 +19,9 @@ button:disabled{opacity:.35;cursor:default!important}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--sel);outline-offset:-1px}
 .icon,.icon img{display:block;width:var(--sz,24px);height:var(--sz,24px);flex:none}
 #chrome{position:relative;z-index:6;flex:none}
-#titlebar,#app,.window-actions,#menus,#toolbar,#path,#boardbar,#preview-tools,#status,.heading,#preview-head,#preview-foot,.launch,.github,#quick,#left,#right{display:flex;align-items:center}
-#titlebar{height:34px;background:var(--title);padding-left:9px;justify-content:space-between;font-size:13px}
-#app{gap:8px;--sz:20px;min-width:0}
-#app span:last-child,#message,#path a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.window-actions>*{width:42px;height:34px;display:grid;place-items:center}
-.window-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#close-view{font-size:22px}
-.window-actions>*:hover,#menus summary:hover,#menus details[open] summary,#path a:hover,#menus button:enabled:hover,.popup nav a:hover,#boardbar a:hover{background:var(--hover)}
-#close-view:hover{background:#be3838;color:white}
+#menus,#toolbar,#path,#boardbar,#preview-tools,#status,.heading,#preview-head,#preview-foot,.launch,.github,#quick,#left,#right{display:flex;align-items:center}
+#message,#path a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menus summary:hover,#menus details[open] summary,#path a:hover,#menus button:enabled:hover,.popup nav a:hover,#boardbar a:hover{background:var(--hover)}
 #menus{padding-left:4px;height:28px;font-size:13px;background:var(--base);border-bottom:1px solid var(--line)}
 #menus>button{display:none;--sz:19px;margin:0 5px}
 #menus details{position:relative}
@@ -144,14 +138,14 @@ body:not(.manager) :is(#hint,#axes),.manager #coords{display:none}
 #report #copy code{font-size:.92em}
 #report #copy pre{tab-size:4}
 #report #copy img{vertical-align:middle}
-@media(max-width:1100px){
+@container app-window (max-width:1100px){
  #launcher{padding-inline:19px}
  .manager #side{width:221px}
  .manager #files{font-size:12px;padding-left:2px}
  .launch{gap:10px}
  #preview-foot,#preview-head{padding:0 12px}
 }
-@media(max-width:900px){
+@container app-window (max-width:900px){
  #side{position:absolute;z-index:5;inset:0 auto 0 0;box-shadow:5px 0 16px var(--shadow);width:260px!important}
  #menus>button{display:block}
  #toolbar [data-cmd=manager]:after{display:none}
@@ -160,10 +154,7 @@ body:not(.manager) :is(#hint,#axes),.manager #coords{display:none}
  #path a:not(:last-child),#path span{display:none}
  #toolbar [data-cmd=copy],#toolbar [data-cmd=print]{display:none}
 }
-@media(max-width:690px){
- #titlebar{height:36px}
- #app{font-size:12px}
- .window-actions>*{width:33px}
+@container app-window (max-width:690px){
  #menus{height:32px;padding:0 3px;font-size:12px}
  #menus summary{padding:5px 6px}
  #menus details:nth-last-child(-n+3)>div{left:auto;right:0}
@@ -171,7 +162,7 @@ body:not(.manager) :is(#hint,#axes),.manager #coords{display:none}
  #toolbar button{width:30px;--sz:22px}
  #path{padding:0 3px}
  .manager #desk{flex-direction:column;overflow:auto}
- .manager #side{position:fixed;top:69px;bottom:62px}
+ .manager #side{position:absolute;inset:0 auto 0 0}
  #launcher{width:auto;padding:22px 18px 14px;gap:18px;border:none;display:grid;grid-template-columns:1fr auto}
  .identity{grid-column:1;grid-row:1}
  .identity p{font-size:12px}

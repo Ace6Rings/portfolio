@@ -4,7 +4,7 @@
     for (const toggle of document.querySelectorAll('.theme-switch')) {
       toggle.setAttribute('aria-pressed', dark);
       toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-      if (!toggle.querySelector('svg')) toggle.textContent = dark ? 'Light mode' : 'Dark mode';
+      if (!toggle.querySelector('svg, img')) toggle.textContent = dark ? 'Light mode' : 'Dark mode';
     }
   }
   setTheme(document.documentElement.classList.contains('dark'));
@@ -52,7 +52,8 @@
   const umPerUnit = cfg.umPerUnit ?? 1;
   const corners = [[0, 0], [width, 0], [width, height], [0, height]];
   let angle, tilt, fitAngle, fitTilt, zoom, panX, panY, frame;
-  let lightX = 0, lightY = 0;
+  // Fixed studio lights for both the overview and detailed metal renderer.
+  const lightX = 0, lightY = 0;
 
   let disposed = false;
   function requestDraw() {
@@ -587,13 +588,7 @@
   canvas.onlostpointercapture = e => pointers.delete(e.pointerId);
   canvas.onpointermove = e => {
     const old = pointers.get(e.pointerId);
-    if (!old) {
-      if (mode.checked || e.pointerType !== 'mouse') return;
-      lightX = e.offsetX / canvas.clientWidth - 0.5;
-      lightY = e.offsetY / canvas.clientHeight - 0.5;
-      requestDraw();
-      return;
-    }
+    if (!old) return;
     pointers.set(e.pointerId, e);
     const dx = e.clientX - old.clientX, dy = e.clientY - old.clientY;
     if (pointers.size === 1) {
@@ -606,10 +601,6 @@
         (old.offsetY + other.offsetY - canvas.clientHeight) / 2);
       drag(dx / 2, dy / 2, true);
     }
-  };
-  canvas.onpointerleave = () => {
-    lightX = lightY = 0;
-    requestDraw();
   };
   canvas.addEventListener('wheel', e => {
     if ((zoom <= 0.5 && e.deltaY > 0) || (zoom >= maxZoom && e.deltaY < 0)) return;
@@ -662,7 +653,6 @@
   window.addEventListener('hashchange', placeViewer);
   mode.onchange = () => {
     try { localStorage.setItem(storeKey('performance'), mode.checked ? 'on' : 'off'); } catch {}
-    lightX = lightY = 0;
     layout.clear();
     detail.removeAttribute('src');
     detail = new Image();

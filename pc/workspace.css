@@ -1,0 +1,211 @@
+/* One project window, shared by the schematic, report and PCB editor. */
+.workspace-app{
+ --w:clamp(960px,88vw,1420px);
+ --h:clamp(570px,81vh,1000px);
+ top:50%;left:52%;
+ max-width:calc(96% - 16px);
+}
+.workspace-app.expanded{max-width:100%}
+.workspace-app.expanded .xp-caption{border-radius:0;cursor:default}
+#workbench{
+ background:var(--chrome);color:var(--ink);overflow:hidden;
+ font:14px/1.4 "Segoe UI",Arial,sans-serif;user-select:text;
+}
+.dark #workbench{color-scheme:dark}
+#chrome #theme{
+ position:absolute;right:3px;top:1px;width:26px;height:26px;
+ display:grid;place-items:center;border-radius:2px;
+}
+.pcb #chrome #theme{display:none}
+#theme img{width:19px;height:19px}
+#chrome #theme:hover{background:var(--hover);outline:1px solid var(--sel)}
+#workbench .rail{flex:none}
+#workbench #report{user-select:text}
+#workbench #menus{padding-right:32px}
+@media (max-width:650px){
+ .workspace-app{max-width:100%;left:50%;width:calc(100% - 8px);height:calc(100% - 12px)}
+}
+@container app-window (max-width:650px){
+ #workbench #menus summary{padding-inline:4px}
+ #workbench #menus{font-size:11px}
+}
+@container app-window (max-width:360px){#workbench #theme{display:none}#workbench #menus{padding-right:0}}
+
+/* Keep the drawing theme independent of XP's window and toolbar colors. */
+:is(.manager,.pcb) #workbench{
+ color-scheme:light;
+ --ink:#111;--dim:#4f5049;--line:#b7b4a7;--chrome:#ece9d8;--panel:#fff;
+ --base:#ece9d8;--title:#dcd9c9;--hover:#c1d2ee;--on:#c1d2ee;
+ --sel:#316ac5;--accent:#16469e;
+ font:12px/1.35 Tahoma,"Segoe UI",sans-serif;
+}
+html.dark :is(.manager,.pcb) #workbench .day{display:block!important}
+html.dark :is(.manager,.pcb) #workbench .night{display:none}
+:is(.manager,.pcb) #menus{
+ height:23px;font-size:12px;border-bottom:1px solid #b3b09f;
+}
+:is(.manager,.pcb) #chrome #theme{height:21px}
+:is(.manager,.pcb) #menus summary{padding:3px 7px}
+:is(.manager,.pcb) #menus details>div{background:white;border:1px solid #888}
+:is(.manager,.pcb) #menus :is(summary:hover,details[open] summary,details button:enabled:hover){
+ background:#316ac5;color:white
+}
+:is(.manager,.pcb) #status{
+ min-height:22px;gap:0;border-top:1px solid #aca899;box-shadow:inset 0 1px white;
+ font-size:11px;color:#111
+}
+:is(.manager,.pcb) #status span{padding:1px 7px}
+:is(.manager,.pcb) #status span+span{box-shadow:inset 1px 0 #fff;border-left:1px solid #b6b3a5}
+.manager #stage{--hover:#e3ebf3}
+.dark .manager #stage{--hover:#323e4c}
+.manager #quick{width:34px;background:var(--chrome);border-top:1px solid white}
+.manager #quick button{width:29px;height:29px}
+.manager #side{width:clamp(193px,17vw,275px)}
+.manager #files{font-size:12px;padding:5px 2px;border:1px inset #fff}
+.manager #files :is(a,summary){min-height:24px;gap:4px}
+.manager #files details>div>a{padding-left:15px}
+.manager .heading,#preview-head{
+ min-height:0;height:24px;flex:none;font-size:12px;
+ background:linear-gradient(#f8f7f2,#dfdccd);
+ border-top:1px solid white;padding:0 7px;
+}
+#workbench #model-name{font:11px Tahoma,sans-serif}
+#launcher{
+ width:clamp(258px,22vw,330px);padding:21px 16px 14px;
+ gap:22px;border-top:1px solid white;
+}
+#launcher h1{font:bold 23px/1.15 "Trebuchet MS",Tahoma,sans-serif;letter-spacing:-.4px;color:#103d85}
+#launcher .identity p{font-size:12px}
+#launcher h2{color:#154596;font-size:12px;letter-spacing:0;text-transform:none;margin-bottom:4px}
+#launcher h2:after{background:#b7b4a6;border-bottom:1px solid white}
+#launcher .launch{--sz:40px;gap:10px;padding:9px 7px!important;border-radius:0;margin:0 -6px}
+#launcher .launch:hover{outline:1px solid #799ed2;background:#dce9fa}
+#launcher .launch b{font:bold 14px Tahoma,sans-serif}
+#launcher .launch small{font:italic 12px/1.4 "Segoe UI",sans-serif;color:#333}
+#launcher .launch i{display:none}
+#launcher .github{font-size:12px}
+#preview-foot{height:54px;padding:0 10px;border-top:1px solid #a5a291;box-shadow:inset 0 1px white}
+#preview-foot strong,#preview-foot small{font:12px Tahoma,sans-serif}
+#preview-foot small{font-size:11px;margin-top:2px}
+#preview-foot a,#preview-tools button,#workbench .die [data-action=defaults],#workbench .die .die-picker,#workbench .die [data-action=customize]{
+ font:12px Tahoma,sans-serif;border:1px solid #003c74;color:#111;border-radius:3px;
+ background:linear-gradient(white,#f5f4ef 60%,#dedbcf);
+ box-shadow:inset 1px 1px white,inset -1px -1px #c8c4b8;
+}
+#preview-foot a{padding:5px 12px;box-shadow:inset 0 0 0 2px #a1c3f6}
+#preview-tools button:hover,#preview-foot a:hover,#workbench .die :is([data-action=defaults],.die-picker,[data-action=customize]):hover{
+ box-shadow:inset 0 0 0 2px #ffbd53
+}
+#workbench #boardbar{
+ height:30px;justify-content:flex-start;gap:8px;padding:0 6px;
+ font-size:12px;border-top:1px solid white;background:#ece9d8;
+}
+#workbench #boardbar strong{font:12px Tahoma,sans-serif;border-left:1px solid #b3b09f;padding-left:12px}
+#boardbar a:last-child{margin-left:auto}
+@container app-window (max-width:900px){.manager #side{width:224px!important}}
+@container app-window (max-width:690px){
+ #launcher{width:auto;gap:12px;padding:14px 12px 9px}
+ #launcher h1{font-size:20px}
+ #launcher .launch{--sz:28px;padding:4px 5px!important;gap:6px}
+ #launcher .launch b{font-size:12px}
+ #workbench #boardbar a{font-size:12px;gap:4px;--sz:18px}
+ #preview-foot a{padding:5px 6px}
+ :is(.manager,.pcb) #menus summary{padding-inline:5px}
+}
+
+/* XP tool strips frame the canvas. The chip, lighting and materials use the viewer's original renderer. */
+#workbench .die{
+ font:12px/1.35 Tahoma,"Segoe UI",sans-serif;color-scheme:light;
+ --strip:linear-gradient(#fbfaf7,#ece9d8 58%,#e3dfcb);
+ --ridge:inset 0 1px white,inset 0 -1px #aca899;
+}
+.pcb .die:before,.pcb .die:after{
+ content:"";position:absolute;left:0;right:0;pointer-events:none;
+ background:var(--strip);box-shadow:var(--ridge);height:36px;
+}
+.pcb .die:before{top:0}
+.pcb .die:after{bottom:0;height:30px;z-index:0}
+#workbench .die :is(figcaption,.die-help,.die-tools,.die-settings,.die-zoom,.die-scale){
+ border:none;border-radius:0;background:transparent;color:#111;padding:0;z-index:1
+}
+#workbench .die figcaption{top:0;left:10px;height:36px;gap:5px}
+#workbench .die figcaption span{color:#4f5049}
+#workbench .die figcaption svg{color:#177638}
+#workbench .die .die-tools{top:3px;right:5px;gap:2px}
+#workbench .die .die-settings{top:3px;right:200px;height:30px;gap:9px;border-right:1px solid #aaa696;padding-right:5px}
+#workbench .die .die-brightness{border-color:#bbb8a8}
+#workbench .die input{accent-color:#2467be}
+#workbench .die .die-mode input{
+ appearance:auto;background:none;width:14px;height:14px;padding:0;border-radius:0
+}
+#workbench .die .die-mode input:before,#workbench .die .die-mode .compact-mode{display:none}
+#workbench .die .die-mode span:first-of-type{display:inline}
+#workbench .die :is(.die-tools,.die-zoom,.die-settings) button{
+ width:29px;height:29px;border:1px solid transparent;box-sizing:border-box;border-radius:2px;color:#154788
+}
+#workbench .die .die-tools [data-action=explode]{width:91px;font:12px Tahoma,sans-serif;color:#111}
+#workbench .die :is(.die-tools,.die-zoom,.die-settings) button[aria-pressed=true]{
+ border-color:#7194c1;background:#d4e4fa;box-shadow:inset 1px 1px 2px #8aa6c7
+}
+#workbench .die :is(.die-tools,.die-zoom,.die-settings) button:hover{
+ border-color:#316ac5;background:#c1d2ee
+}
+#workbench .die .die-zoom{bottom:2px;right:6px}
+#workbench .die .die-zoom button{height:26px;font:bold 17px Tahoma,sans-serif}
+#workbench .die .die-scale{bottom:4px;left:12px}
+#workbench .die .die-help{bottom:7px;color:#404038;font-size:11px}
+#workbench .die .die-layers{
+ background:#ece9d8;box-shadow:0 3px 8px #0003,inset 1px 1px white;border:1px solid #777;
+ height:fit-content;max-height:calc(100% - 90px);margin:auto 0;
+ gap:0;padding:3px;box-sizing:border-box;overflow:auto;justify-content:flex-start;
+}
+#workbench .die .die-layers:before{
+ content:"Layers";display:block;padding:4px 6px;font-weight:bold;color:#fff;
+ background:linear-gradient(90deg,#0f56c6,#629ceb);margin-bottom:2px
+}
+#workbench .die .die-layers>div{background:white;border:0;border-radius:0;color:#111;height:26px;flex:none}
+#workbench .die .die-layers input{width:13px;height:13px;margin:0 7px}
+#workbench .die .die-layers button{
+ color:#111;border-radius:0;border-color:#e3e0d5;font:12px Tahoma,sans-serif;
+}
+#workbench .die .die-layers button:before{border-radius:0;box-shadow:inset 0 0 0 1px #0005}
+#workbench .die .die-layers button:only-child{margin-top:3px}
+#workbench .die .die-layers button:hover{background:#dceafa}
+#workbench .die .die-layers button[aria-pressed=true]{color:white;background:#316ac5}
+#workbench .die .die-custom{--panel:#ece9d8;--line:#aaa797;--active:#104da2;--selected:#dceafa;color:#111;z-index:3}
+#workbench .die #die-options{
+ border-radius:3px;box-shadow:0 3px 10px #0003;border:2px solid #2461c4;
+ padding:0 9px 10px;
+}
+#workbench .die .die-options-heading{
+ background:linear-gradient(#5396ff,#0056e4 30%,#1164fa);color:white;padding:3px 5px 3px 8px;
+ font:bold 13px "Trebuchet MS",sans-serif;margin:0 -9px 10px
+}
+#workbench .die [data-action=dismiss]{width:19px;height:19px;margin:0;background:#df451e;border:1px solid white;font-size:17px}
+#workbench .die .die-palettes button{background:#fff;border-color:#a6a493}
+#workbench .die .die-palettes button[aria-pressed=true]{color:white;background:#316ac5}
+#workbench .die .die-palettes button:before{border-radius:1px}
+#workbench .die .die-palettes button:hover{outline:1px solid #e5a143}
+#workbench .die .die-picker{top:43px}
+#workbench .die .die-layers.open{top:73px;max-height:calc(100% - 110px);z-index:4}
+@container(max-width:710px){
+ .pcb .die:before{height:70px}
+ #workbench .die .die-settings{top:36px;left:8px;right:auto;gap:5px;border:none}
+ #workbench .die .die-picker{top:36px}
+ #workbench .die .die-layers.open{top:66px}
+ #workbench .die .die-help{display:none}
+}
+@container(max-width:430px){
+ #workbench .die .die-mode span:first-of-type{display:none}
+ #workbench .die .die-mode .compact-mode{display:inline}
+ #workbench .die .die-settings{gap:4px;left:5px}
+ #workbench .die .die-mode{gap:3px}
+ #workbench .die .die-brightness{padding-left:4px}
+ #workbench .die .die-tools [data-action=explode]{width:78px}
+ #workbench .die .die-tools button{width:26px}
+ #workbench .die figcaption{font-size:11px;left:6px}
+}
+@container(max-width:365px){
+ #workbench .die .die-brightness span{display:none}
+ #workbench .die .die-brightness input{width:54px}
+}

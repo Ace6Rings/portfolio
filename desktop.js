@@ -9,10 +9,10 @@ const boards=[
 ];
 const pcShell=initDesktop(boards);
 const paper=$('#paper'),drawing=$('#drawing'),reading=$('#reader');
-const narrow=matchMedia('(max-width: 900px)');
+let narrow=false;
 let sheets=[], allFiles=[], current, diagram, view, board, project;
 let mode='select',scale=1,tx=0,ty=0,fit=1,startPoint;
-let treeOpen=!narrow.matches;
+let treeOpen=!narrow;
 const isDiagram=()=>view==='editor'&&!drawing.hidden;
 const sheetById=id=>sheets.find(s=>s.id===id);
 function pathFor(page){
@@ -108,7 +108,7 @@ function openProject(p){
    $('#preview-foot small').textContent=board.size;
    $('#preview-foot a').href='#'+pcb;
    $('#model-name').textContent=board.description;
-   $('#boardbar').innerHTML=`<a href="#${pathFor('project')}">${icon('project_kicad')} Project Manager</a><strong>${escapeText(heading)}.gds</strong><a href="#${report}">Read report ↗</a>`;
+   $('#boardbar').innerHTML=`<a href="#${pathFor('project')}">${icon('project_kicad')} Project Manager</a><strong>${escapeText(heading)}.gds</strong><a href="#${report}">${icon('datasheet')} Read report</a>`;
  }
 }
 function sync(){
@@ -143,26 +143,19 @@ function route(){
  const inProject=selected&&['project','schematic','pcb','report','resume','about'].includes(part);
  closeMenus();
  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
- $('#workbench').hidden=!inProject;
  if(!inProject){
-   view='desktop';
-   document.body.className='computer';
    pcShell.open(target);
    return;
  }
- pcShell.workbench(hash);
  if(project!==selected)openProject(selected);
  current=sheetById(target)||sheets[0];
  view=part==='project'?'manager':part==='pcb'&&board?'pcb':'editor';
  if(part==='pcb'&&!board)current=sheetById(pathFor('report'));
  document.body.className=view;
  const title=project.title+' — '+({manager:'KiCad Project Manager',editor:'Schematic Editor',pcb:'PCB Editor'})[view];
- document.title=title;
- $('#app').innerHTML=icon(({manager:'icon_kicad_24',editor:'icon_eeschema_24',pcb:'icon_pcbnew_24'})[view])+'<span>'+escapeText(title)+'</span>';
  const inManager=view==='manager';
- $('#app').href=$('#close-view').href=inManager?'#kicad':'#'+pathFor('project');
- $('#app').title=$('#close-view').title=inManager?'Close project':'Back to Project Manager';
- $('#close-view').setAttribute('aria-label',$('#app').title);
+ const appIcon={manager:'icon_kicad',editor:'icon_eeschema',pcb:'icon_pcbnew'}[view];
+ if(pcShell.workbench(hash,project,title,'icons/'+appIcon+'_48.png',inManager))return;
  $('#side-title').textContent=inManager?'Project Files':'Schematic Hierarchy';
  menus();
  const path=[];
@@ -172,7 +165,7 @@ function route(){
  const active=$('#tree a[href="#'+current.id+'"]');
  active.setAttribute('aria-current','page');
  for(let el=active.closest('details');el;el=el.parentElement.closest('details'))el.open=true;
- if(narrow.matches)treeOpen=false;
+ if(narrow)treeOpen=false;
  mode='select';
  paper.dataset.tool=mode;
  diagram=null;
@@ -227,6 +220,14 @@ function zoomBy(mult,x=drawing.clientWidth/2,y=drawing.clientHeight/2) {
   paint();
 }
 function run(id){
+ if(id==='leave'){
+   pcShell.leaveProject();
+   showDie(null);
+   project=current=null;
+   view='desktop';
+   document.body.className='computer';
+   return;
+ }
  if(id==='sidebar'||id==='filelist')treeOpen=!treeOpen;
  if(id==='theme')$('#theme').click();
  if(id==='help')$('#help').showModal();
@@ -257,7 +258,7 @@ function run(id){
    $('#measurement')?.replaceChildren();
    paper.dataset.tool=mode;
  }
- const target={manager:pathFor('project'),leave:'kicad',root:pathFor('schematic'),
+ const target={manager:pathFor('project'),root:pathFor('schematic'),
    parent:current.parent||pathFor('project'),projects:pathFor('schematic'),reports:pathFor('report'),
    pcb:pathFor('pcb'),preview:pathFor('pcb'),back:sheets[current.page-2]?.id,forward:sheets[current.page]?.id}[id];
  if(target)location.hash=target;
@@ -277,18 +278,18 @@ $('#finder input').oninput=()=>{
 };
 $('#finder input').onkeydown=e=>{if(e.key==='Enter')$('#finder nav a')?.click()};
 document.addEventListener('click',e=>{
- if(view==='desktop')return;
+ if(!pcShell.isActive())return;
  closeMenus(e.target.closest('#menus summary')?.parentElement);
  if(e.target.closest('#finder a'))$('#finder').close();
  const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
  if(cmd)run(cmd);
- if(narrow.matches&&treeOpen&&!cmd&&(!e.target.closest('#side')||e.target.closest('a'))){treeOpen=false;sync()}
+ if(narrow&&treeOpen&&!cmd&&(!e.target.closest('#side')||e.target.closest('a'))){treeOpen=false;sync()}
 });
 document.addEventListener('keydown',e=>{
- if(view==='desktop'||e.defaultPrevented||$('dialog[open]')||e.altKey)return;
+ if(!pcShell.isActive()||e.defaultPrevented||$('dialog[open]')||e.altKey)return;
  if(e.key==='Escape'&&$('#menus details[open]'))return closeMenus();
  const key=e.key.toLowerCase();
- if(key==='escape'&&narrow.matches&&treeOpen)return run('sidebar');
+ if(key==='escape'&&narrow&&treeOpen)return run('sidebar');
  if(key==='escape'&&view==='manager')return run('leave');
  if(key==='escape')return run(view==='pcb'?'manager':mode!=='select'?'select':'parent');
  if(e.target.closest('.die'))return;
@@ -358,7 +359,14 @@ paper.addEventListener('click',e=>{
   }
 });
 
-narrow.onchange=()=>{treeOpen=!narrow.matches;if(view!=='desktop')sync()};
+// Use the project window size, independent of the browser viewport.
+new ResizeObserver(([entry])=>{
+  const width=entry.contentRect.width;
+  if(!width||narrow===(width<=900))return;
+  narrow=width<=900;
+  treeOpen=!narrow;
+  if(current)sync();
+}).observe($('#workbench'));
 window.addEventListener('hashchange',route);
 route();
 new ResizeObserver(()=>{if(isDiagram())resetView()}).observe(drawing);

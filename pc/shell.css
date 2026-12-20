@@ -3,9 +3,9 @@
 #workbench #boardbar strong,#model-name{font-weight:400;font-size:13px;color:var(--dim)}
 #workbench #boardbar strong{font-family:Consolas,monospace}
 #pc,#taskbar,#calendar,#start-menu{font:13px Tahoma,"Segoe UI",sans-serif;color:#111;color-scheme:light;user-select:none}
-:where(#pc,#taskbar,#calendar,#start-menu) *{box-sizing:border-box}
-:where(#pc,#taskbar,#calendar,#start-menu) :is(a,button){padding:0;font:inherit;cursor:pointer;border:0;color:inherit;text-decoration:none;background:none}
-:where(#pc,#taskbar,#calendar,#start-menu) img{object-fit:contain;vertical-align:middle}
+:where(#shortcuts,.xp-content,.xp-caption,#taskbar,#calendar,#start-menu) *{box-sizing:border-box}
+:where(#shortcuts,.xp-content,.xp-caption,#taskbar,#calendar,#start-menu) :is(a,button){padding:0;font:inherit;cursor:pointer;border:0;color:inherit;text-decoration:none;background:none}
+:where(#shortcuts,.xp-content,.xp-caption,#taskbar,#calendar,#start-menu) img{object-fit:contain;vertical-align:middle}
 #pc{position:relative;flex:1;min-height:0;background:#438ede url(bliss.jpg) center center/cover no-repeat;overflow:hidden}
 #windows{position:absolute;inset:0;pointer-events:none;isolation:isolate}
 #shortcuts{position:absolute;inset:10px auto 8px 8px;display:flex;flex-flow:column wrap;align-content:start;gap:6px 3px}
@@ -14,8 +14,20 @@
 #shortcuts a:hover,#shortcuts a:focus-visible{background:#1c64cf50;border-color:#d4eaff9c;outline:none}
 #shortcuts a:active span{background:#1356c6;outline:1px dotted white}
 #shortcuts a:last-child img{width:44px;height:44px;background:white;border-radius:50%;box-shadow:0 0 0 1px #fff}
-.xp-window{--w:810px;--h:498px;position:absolute;pointer-events:auto;left:50%;top:49%;transform:translate(-50%,-50%);width:min(var(--w),calc(100% - 24px));height:min(var(--h),calc(100% - 24px));max-height:100%;display:flex;flex-direction:column;background:#095af1;border:1px solid #0641b7;border-radius:9px 9px 3px 3px;box-shadow:inset 1px 1px 0 #75b5ff,inset -1px -1px 0 #033baf,0 9px 26px #0a234a52,2px 4px 7px #0b244453;padding:0 3px 3px}
-.xp-window.expanded{inset:0!important;transform:none!important;width:100%;height:100%;border-radius:0}
+.xp-window{box-sizing:border-box;--w:810px;--h:498px;position:absolute;pointer-events:auto;left:50%;top:49%;transform:translate(-50%,-50%);width:min(var(--w),calc(100% - 24px));height:min(var(--h),calc(100% - 24px));max-height:100%;display:flex;flex-direction:column;background:#095af1;border:1px solid #0641b7;border-radius:9px 9px 3px 3px;box-shadow:inset 1px 1px 0 #75b5ff,inset -1px -1px 0 #033baf,0 9px 26px #0a234a52,2px 4px 7px #0b244453;padding:0 3px 3px}
+.xp-window{container:app-window / inline-size}
+.xp-window.resized{max-width:100%;max-height:100%}
+.resize-grip{position:absolute;z-index:10;touch-action:none;user-select:none}
+.resize-grip:is(.n,.s){left:9px;right:9px;height:7px;cursor:ns-resize}
+.resize-grip:is(.e,.w){top:9px;bottom:9px;width:7px;cursor:ew-resize}
+.resize-grip:is(.ne,.nw,.se,.sw){width:13px;height:13px;cursor:nwse-resize}
+.resize-grip:is(.ne,.sw){cursor:nesw-resize}
+.resize-grip:is(.n,.nw,.ne){top:-4px}
+.resize-grip:is(.s,.sw,.se){bottom:-4px}
+.resize-grip:is(.w,.nw,.sw){left:-4px}
+.resize-grip:is(.e,.ne,.se){right:-4px}
+.expanded .resize-grip{display:none}
+.xp-window.expanded{inset:0!important;transform:none!important;width:100%!important;height:100%!important;border-radius:0}
 .xp-window.inactive{background:#789ddd;border-color:#4669a2}
 .xp-window.inactive>.xp-caption{background:linear-gradient(#a7c8f6,#789fdd 23%,#7995cf 80%,#6686c0)}
 .xp-caption{height:31px;flex:none;display:flex;align-items:center;gap:3px;margin:0 -3px;padding:0 4px 1px 7px;border-radius:8px 8px 0 0;color:white;background:linear-gradient(#5699ff 0,#388aff 6%,#0963ed 20%,#0053e7 44%,#0758ee 80%,#1a6bf8 93%,#0a54d8);box-shadow:inset 1px 1px 0 #87c0ff,inset -2px 0 3px #003dc3;touch-action:none;cursor:move}
@@ -34,8 +46,8 @@
 .xp-caption .close:after{transform:rotate(-45deg)}
 .xp-content{flex:1;min-height:0;background:#ece9d8;overflow:auto}
 .welcome-app{--w:586px;--h:auto}
-.welcome-app .xp-content{border:1px solid #003c9e}
-.greeting{background:#fff;display:flex;min-height:228px;border-bottom:1px solid #aca899}
+.welcome-app .xp-content{display:flex;flex-direction:column;border:1px solid #003c9e}
+.greeting{flex:1 0 auto;background:#fff;display:flex;min-height:228px;border-bottom:1px solid #aca899}
 .processor{width:32%;flex:none;background:#327edc url(processor.svg) center/cover}
 .greeting article{align-self:center;padding:26px 26px 25px 28px}
 .greeting h1{font:bold 25px/1.2 "Trebuchet MS",Tahoma,sans-serif;letter-spacing:-.6px;color:#113b83;margin:0 0 15px}
@@ -81,7 +93,7 @@
 .xp-search button{font-size:18px}
 .folder-view aside{font-size:12px}
 .folder-view aside summary{font-weight:bold;display:flex;align-items:center;justify-content:space-between;font-size:12px}
-.folder-view summary:after{content:'»';float:right;background:white;border-radius:50%;width:17px;text-align:center;transform:rotate(90deg);box-shadow:1px 1px 2px #6586b7}
+.folder-view summary:after{content:'Â»';float:right;background:white;border-radius:50%;width:17px;text-align:center;transform:rotate(90deg);box-shadow:1px 1px 2px #6586b7}
 .folder-view details[open] summary:after{transform:rotate(-90deg)}
 .folder-view details:not([open]){padding-bottom:0}
 .folder-view details:not([open]) summary{margin:0}
@@ -150,9 +162,15 @@
  #shortcuts a{font-size:12px;width:31%;height:74px;gap:3px}
  #shortcuts img,#shortcuts a:last-child img{width:40px;height:40px}
  .xp-window{top:50%}
- .kicad-app,.explorer-app{inset:0!important;transform:none!important;width:100%;height:100%;border-radius:0}
- .welcome-app{top:59%;max-height:calc(100% - 175px)}
- .greeting{min-height:0}
+ .kicad-app,.explorer-app{width:100%;height:100%}
+ .welcome-app:not(.resized){top:59%;max-height:calc(100% - 175px)}
+ #tasks button{justify-content:center;max-width:42px;padding:0 3px}
+ #tasks span{display:none}
+ #start img{width:94px;object-fit:fill}
+ #tray{padding:0}
+}
+@container app-window (max-width:650px){
+ .greeting{min-height:auto}
  .processor{width:30%}
  .greeting article{padding:20px 16px}
  .greeting h1{font-size:20px}
@@ -169,13 +187,10 @@
  .folder-view aside.tree-mode{width:116px}
  .folder-view aside.tree-mode a{padding-left:2px;gap:3px}
  .explorer-bar button,.explorer-bar a{padding:2px}
- #tasks button{justify-content:center;max-width:42px;padding:0 3px}
- #tasks span{display:none}
- #start img{width:94px;object-fit:fill}
- #tray{padding:0}
  #workbench #boardbar strong,#workbench #model-name{display:none}
 }
-@media(max-width:355px){.processor{display:none}}
-@media(max-height:570px) and (max-width:650px){.welcome-app{top:50%;max-height:calc(100% - 20px)}}
+@container app-window (max-width:355px){.processor{display:none}}
+@media(max-height:570px) and (max-width:650px){.welcome-app:not(.resized){top:50%;max-height:calc(100% - 20px)}}
 @media(max-height:610px) and (min-width:651px){#shortcuts a{height:73px}#shortcuts img{width:40px;height:40px}}
-@media print{#pc,#start-menu,#calendar,#taskbar{display:none!important}#workbench{display:block}}
+@media print{.resize-grip,#shortcuts,#start-menu,#calendar,#taskbar,.xp-caption,.xp-window:not(.workspace-app){display:none!important}
+ #pc,#windows,.workspace-app,#workbench{position:static;transform:none;display:block;width:auto;height:auto;overflow:visible;max-height:none;background:none;box-shadow:none;padding:0;border:0}}

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steven Xie — Student</title>
+  <meta name="description" content="A simple index of my engineering projects and build notes." />
+  <meta property="og:title" content="Steven Xie — Student" />
+  <meta property="og:description" content="A simple index of my engineering projects and build notes." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="pc/computer.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 24px 56px;
+      font-family: "Source Serif 4", Georgia, "Times New Roman", Times, serif;
+      font-size: 16px;
+      line-height: 1.65;
+      color: #171717;
+      background-color: #ffffff;
+    }
+    @media (min-width: 768px) {
+      body { padding: 40px 40px 64px; }
+    }
+    h1, h2, h3, h4, h5, h6 {
+      color: #000000;
+      line-height: 1.3;
+      margin-top: 0;
+    }
+    h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.35rem; margin-bottom: 0.75rem; }
+    h3 { font-size: 1.15rem; margin-bottom: 0.25rem; }
+    h4 { font-size: 1.05rem; margin-top: 1.25rem; margin-bottom: 0.4rem; }
+    h5 { font-size: 1rem; margin-top: 1rem; margin-bottom: 0.35rem; }
+    h6 { font-size: 0.95rem; margin-top: 0.85rem; margin-bottom: 0.3rem; }
+    a { color: #0000ee; text-decoration: underline; text-underline-offset: 2px; }
+    a:hover { color: #0000aa; }
+    a:visited { color: #551a8b; }
+    hr { border: 0; border-top: 1px solid #d4d4d4; margin: 1.5rem 0; }
+    hr.light { border-top: 1px solid #e5e5e5; margin: 1.5rem 0; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      border-bottom: 1px solid #d4d4d4;
+      padding-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    .topbar nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1.25rem;
+    }
+    .intro { padding: 2rem 0 1.25rem; }
+    .subtitle { color: #404040; margin-top: 0.25rem; margin-bottom: 0; }
+    .bio { margin-top: 1rem; max-width: 72ch; }
+    .contact-nav { margin-top: 1rem; font-size: 0.9rem; }
+    .section-block { padding: 0.5rem 0; }
+    .project-item { padding: 0.75rem 0; }
+    .meta {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      color: #525252;
+      margin-top: 0.15rem;
+      margin-bottom: 0.5rem;
+    }
+    .mono {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .muted { color: #525252; font-size: 0.95rem; }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border: 1px solid #d4d4d4; padding: 8px 12px; text-align: left; }
+    th { background-color: #f5f5f5; font-weight: 600; color: #000000; }
+    tr:hover td { background-color: #fafafa; }
+    .report-cta { font-weight: 600; }
+    .links { font-size: 0.9rem; margin-top: 0.75rem; }
+    details { margin: 0.75rem 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    summary:hover { text-decoration: underline; }
+    .report-summary { font-size: 1.25rem; color: #000000; margin-bottom: 0.75rem; }
+    .report-body { padding-top: 0.5rem; max-width: 74ch; }
+    .report-body h2 { font-size: 1.45rem; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+    .report-body h3 { font-size: 1.25rem; margin-top: 1.35rem; margin-bottom: 0.45rem; }
+    .report-body h4 { font-size: 1.08rem; margin-top: 1.1rem; margin-bottom: 0.35rem; }
+    .report-body h5 { font-size: 1rem; margin-top: 0.95rem; margin-bottom: 0.3rem; }
+    .report-body h6 { font-size: 0.95rem; margin-top: 0.85rem; margin-bottom: 0.3rem; }
+    .report-topbar {
+      border-bottom: 1px solid #d4d4d4;
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+    .report-header p { max-width: 74ch; }
+    .notes-box {
+      border: 1px solid #d4d4d4;
+      background-color: #fafafa;
+      padding: 1rem;
+      margin: 1.25rem 0;
+      font-size: 0.9rem;
+    }
+    .notes-box h4 { margin-top: 0; font-size: 0.9rem; }
+    figure { margin: 1.25rem 0; max-width: 42rem; }
+    img {
+      max-width: 100%;
+      max-height: 480px;
+      width: auto;
+      height: auto;
+      border: 1px solid #d4d4d4;
+      background-color: #fafafa;
+      display: block;
+    }
+    img.badge {
+      display: inline-block;
+      border: 0;
+      background: transparent;
+      max-height: 22px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .project-preview {
+      max-width: 420px;
+      width: 100%;
+      margin: 0.6rem 0;
+    }
+    figcaption { font-size: 0.8rem; color: #525252; margin-top: 0.35rem; }
+    pre {
+      background-color: #fafafa;
+      border: 1px solid #d4d4d4;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.875em;
+      background-color: #f5f5f5;
+      border: 1px solid #e5e5e5;
+      padding: 1px 4px;
+    }
+    pre code { background-color: transparent; border: 0; padding: 0; }
+    blockquote {
+      border: 1px solid #d4d4d4;
+      background-color: #fafafa;
+      padding: 10px 14px;
+      margin: 1rem 0;
+      font-style: italic;
+      max-width: 70ch;
+    }
+    .back-link { font-size: 0.9rem; }
+    [hidden] { display: none !important; }
+  </style>
+  <noscript>
+    <style>#reports { display: block !important; }</style>
+  </noscript>
+  <script defer src="reports.js?v=6"></script>
+  <script defer src="common.js?v=2"></script>
+</head>
+<body>
+  <header class="topbar">
+    <nav aria-label="Primary navigation">
+      <a href="#projects">Projects</a>
+      <a href="#index">Index</a>
+      <a href="#resume">Resume</a>
+      <a href="#about">About Me</a>
+      <a href="https://github.com/Ace6Rings" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+    <a href="index.html#desktop" data-view="desktop">&larr; Interactive desktop</a>
+  </header>
+
+  <main id="top">
+    <div id="main-view">
+      <section class="intro">
+        <h1>Steven Xie</h1>
+        <p class="subtitle">Student</p>
+        <p class="bio" id="site-bio">A simple index of my engineering projects and build notes.</p>
+      </section>
+      <hr />
+
+      <section id="index" class="section-block">
+        <h2 id="index-heading">Project Index</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 6rem;">Year</th>
+                <th style="width: 14rem;">Project</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody id="index-body"></tbody>
+          </table>
+        </div>
+      </section>
+      <hr />
+
+      <section id="projects" class="section-block">
+        <h2>Engineering Projects</h2>
+        <div id="projects-list"></div>
+      </section>
+      <hr />
+
+      <section id="resume" class="section-block">
+        <h2>Resume</h2>
+        <p class="muted">Under construction. View my <a href="https://github.com/Ace6Rings" target="_blank" rel="noopener noreferrer">GitHub</a> or check back later.</p>
+      </section>
+      <hr />
+
+      <section id="about" class="section-block">
+        <h2>About Me</h2>
+        <p class="muted">Under construction. Project-specific write-ups are linked under each project above.</p>
+      </section>
+    </div>
+
+    <section id="reports" hidden></section>
+  </main>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      document.addEventListener('click', e => {
+        const link = e.target.closest('a[data-view]');
+        if (link) {
+          try { localStorage.setItem('portfolio-view', link.dataset.view); } catch {}
+        }
+      });
+
+      function extractProjectMeta(html) {
+        const doc = new DOMParser().parseFromString(html || '', 'text/html');
+        const firstP = doc.querySelector('p');
+        const description = firstP ? firstP.textContent.trim() : '';
+        let year = '';
+        let repoUrl = '';
+        for (const p of doc.querySelectorAll('p')) {
+          const text = p.textContent.trim();
+          const ym = text.match(/^(20\d{2})\b/);
+          if (ym && !year) year = ym[1];
+          const repoLink = p.querySelector('a[href*="github.com/Ace6Rings/"]');
+          if (repoLink && !repoUrl && !repoLink.href.includes('/workflows/')) {
+            repoUrl = repoLink.href;
+          }
+        }
+        return { description, year: year || '2026', repoUrl };
+      }
+
+      function enhanceReportBody(container) {
+        for (const table of container.querySelectorAll('table')) {
+          if (!table.parentElement.classList.contains('table-wrap')) {
+            const wrap = document.createElement('div');
+            wrap.className = 'table-wrap';
+            table.parentNode.insertBefore(wrap, table);
+            wrap.appendChild(table);
+          }
+        }
+        for (const img of container.querySelectorAll('img')) {
+          const src = img.getAttribute('src') || '';
+          if (src.includes('/badge.svg')) {
+            img.classList.add('badge');
+          } else {
+            img.loading = 'lazy';
+          }
+        }
+        for (const a of container.querySelectorAll('a[href]')) {
+          const href = a.getAttribute('href') || '';
+          if (href.startsWith('#report/')) {
+            a.setAttribute('href', '#report-proj-' + href.slice('#report/'.length));
+          } else if (href.startsWith('#about/')) {
+            a.setAttribute('href', '#about-proj-' + href.slice('#about/'.length));
+          } else if (
+            href.startsWith('#pcb/') ||
+            href.startsWith('#schematic/') ||
+            href.startsWith('#project/') ||
+            href.startsWith('#notepad/') ||
+            href.startsWith('#resume/')
+          ) {
+            a.setAttribute('href', 'index.html' + href);
+          } else if (/^https?:\/\//.test(href)) {
+            a.setAttribute('target', '_blank');
+            a.setAttribute('rel', 'noopener noreferrer');
+          }
+        }
+      }
+
+      // Order matches the original e6e2c5bb38 index (AceputerV2 first, then Aceputer, then any others).
+      const gdsRenders = {
+        aceputer: 'public/assets/aceputer/gds_render.png',
+        aceputerv2: 'public/assets/aceputerv2/gds_render.png',
+      };
+      const boardById = new Map((typeof boards !== 'undefined' ? boards : []).map(b => [b.id, b]));
+      const boardOrder = new Map((typeof boards !== 'undefined' ? boards : []).map((b, i) => [b.id, i]));
+      const allProjects = [...(typeof projects !== 'undefined' ? projects : [])].sort((a, b) => {
+        const ai = boardOrder.has(a.id) ? boardOrder.get(a.id) : 999;
+        const bi = boardOrder.has(b.id) ? boardOrder.get(b.id) : 999;
+        return ai - bi;
+      });
+      const aboutMap = typeof projectAbout !== 'undefined' ? projectAbout : {};
+
+      document.getElementById('index-heading').textContent = `Project Index (${allProjects.length})`;
+      const indexBody = document.getElementById('index-body');
+      const projectsList = document.getElementById('projects-list');
+      const reportsSection = document.getElementById('reports');
+
+      allProjects.forEach((project, idx) => {
+        const meta = extractProjectMeta(project.html);
+        const board = boardById.get(project.id);
+        const renderSrc = gdsRenders[project.id] || null;
+        const summaryText = meta.description || board?.description || '';
+        const aboutHtml = aboutMap[project.id] || '';
+        const metaLine = board ? `${meta.year} &middot; ${escapeText(board.size)}` : escapeText(meta.year);
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="mono">${escapeText(meta.year)}</td>
+          <td><a href="#proj-${escapeText(project.id)}">${escapeText(project.title)}</a></td>
+          <td>${escapeText(summaryText)}</td>
+        `;
+        indexBody.appendChild(tr);
+
+        const itemLinks = [
+          `<a href="#report-proj-${escapeText(project.id)}" class="report-cta">Read Full Write-Up / Report &rarr;</a>`,
+        ];
+        if (aboutHtml) {
+          itemLinks.push(`<a href="#about-proj-${escapeText(project.id)}">About This Project</a>`);
+        }
+        if (board) {
+          itemLinks.push(`<a href="index.html#pcb/${encodeURIComponent(project.id)}">3D Layout</a>`);
+        }
+        itemLinks.push(`<a href="index.html#schematic/${encodeURIComponent(project.id)}">Schematic</a>`);
+        if (meta.repoUrl) {
+          itemLinks.push(`<a href="${escapeText(meta.repoUrl)}" target="_blank" rel="noopener noreferrer">GitHub Repository</a>`);
+        }
+
+        const article = document.createElement('article');
+        article.id = 'proj-' + project.id;
+        article.className = 'project-item';
+        article.innerHTML = `
+          <h3>${escapeText(project.title)}</h3>
+          <p class="meta">${metaLine}</p>
+          <p>${escapeText(summaryText)}</p>
+          ${renderSrc ? `<img class="project-preview" src="${escapeText(renderSrc)}" alt="${escapeText(project.title)} GDS render" loading="lazy" />` : ''}
+          <p class="links">${itemLinks.join(' &middot; ')}</p>
+        `;
+        projectsList.appendChild(article);
+        if (idx < allProjects.length - 1) {
+          const hr = document.createElement('hr');
+          hr.className = 'light';
+          projectsList.appendChild(hr);
+        }
+
+        const reportLinks = [];
+        if (meta.repoUrl) reportLinks.push(`<a href="${escapeText(meta.repoUrl)}" target="_blank" rel="noopener noreferrer">GitHub Repository</a>`);
+        if (board) reportLinks.push(`<a href="index.html#pcb/${encodeURIComponent(project.id)}">Open Interactive 3D Layout</a>`);
+        reportLinks.push(`<a href="index.html#schematic/${encodeURIComponent(project.id)}">Open Schematic</a>`);
+        reportLinks.push(`<a href="reports/${encodeURIComponent(project.id)}.md">Raw Markdown</a>`);
+
+        const reportArticle = document.createElement('article');
+        reportArticle.id = 'report-proj-' + project.id;
+        reportArticle.className = 'report-entry';
+        reportArticle.innerHTML = `
+          <div class="report-topbar">
+            <a href="#index">&larr; Back to Project Index</a>
+          </div>
+          <header class="report-header">
+            <h1>${escapeText(project.title)}</h1>
+            <p class="meta">${metaLine}</p>
+            <p>${escapeText(summaryText)}</p>
+            <p class="links">${reportLinks.join(' &middot; ')}</p>
+          </header>
+          <hr />
+          <details class="report-details" open>
+            <summary class="report-summary">Write-Up / Report</summary>
+            <div class="report-body">${project.html}</div>
+          </details>
+          ${aboutHtml ? `
+          <hr />
+          <details class="report-details" id="about-proj-${escapeText(project.id)}" open>
+            <summary class="report-summary">About This Project</summary>
+            <div class="report-body">${aboutHtml}</div>
+          </details>` : ''}
+          <hr />
+          <p class="back-link"><a href="#index">&larr; Back to Project Index</a></p>
+        `;
+        enhanceReportBody(reportArticle);
+        reportsSection.appendChild(reportArticle);
+      });
+
+      function syncViewWithHash() {
+        var hash = location.hash || '';
+        var mainView = document.getElementById('main-view');
+        var reportsEl = document.getElementById('reports');
+        var reportEntries = document.querySelectorAll('#reports .report-entry');
+
+        if (hash.indexOf('#report-') === 0 || hash.indexOf('#about-proj-') === 0) {
+          var isAbout = hash.indexOf('#about-proj-') === 0;
+          var targetId = isAbout ? 'report-proj-' + hash.slice('#about-proj-'.length) : hash.slice(1);
+          var matched = document.getElementById(targetId);
+          if (matched && mainView && reportsEl) {
+            mainView.hidden = true;
+            reportsEl.hidden = false;
+            for (var i = 0; i < reportEntries.length; i++) {
+              var entry = reportEntries[i];
+              var isTarget = entry.id === targetId;
+              entry.hidden = !isTarget;
+              if (isTarget) {
+                var allDetails = entry.querySelectorAll('details.report-details');
+                for (var d = 0; d < allDetails.length; d++) allDetails[d].open = true;
+              }
+            }
+            if (isAbout) {
+              var aboutEl = document.getElementById(hash.slice(1));
+              if (aboutEl) { aboutEl.scrollIntoView(); return; }
+            }
+            window.scrollTo(0, 0);
+            return;
+          }
+        }
+
+        if (mainView && reportsEl) {
+          mainView.hidden = false;
+          reportsEl.hidden = true;
+          for (var j = 0; j < reportEntries.length; j++) {
+            reportEntries[j].hidden = false;
+          }
+          if (hash && hash !== '#top') {
+            var anchorTarget = document.getElementById(hash.slice(1));
+            if (anchorTarget) anchorTarget.scrollIntoView();
+          }
+        }
+      }
+
+      window.addEventListener('hashchange', syncViewWithHash);
+      syncViewWithHash();
+    });
+  </script>
+</body>
+</html>

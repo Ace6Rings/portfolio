@@ -42,7 +42,7 @@ function initDesktop(boards) {
  get('#shortcuts').innerHTML=names.map(shortcut).join('');
  const menu=get('#start-menu');
  menu.innerHTML=`<header>${img('pc/user.png')}Steven Xie</header>
-    <div class="start-links"><div>${['kicad','explorer','welcome'].map(shortcut).join('')}<a href="#simple" data-view="simple">${appIcon('simple')}Simple view</a></div>
+    <div class="start-links"><div>${['kicad','explorer','welcome'].map(shortcut).join('')}<a href="simple.html" data-view="simple">${appIcon('simple')}Simple view</a></div>
     <div>${['projects','about','resume','github'].map(shortcut).join('')}</div></div>
     <footer><a href="#desktop">${appIcon('explorer')} Show Desktop</a></footer>`;
  function welcome(el){
@@ -55,7 +55,7 @@ function initDesktop(boards) {
      </article>
     </div>
     <footer class="welcome-actions">
-      <a class="xp-button" href="#simple" data-view="simple">${appIcon('simple')}<span><b>Simple view</b>Open README.md</span></a>
+      <a class="xp-button" href="simple.html" data-view="simple">${appIcon('simple')}<span><b>Simple view</b>Open plain HTML page</span></a>
       <a class="xp-button" href="#desktop" data-view="desktop">${appIcon('explorer')}<span><b>Interactive desktop</b>Explore Windows XP and KiCad</span></a>
     </footer>`;
  }
@@ -669,6 +669,10 @@ function route(explicitHash){
      const choice=localStorage.getItem('portfolio-view');
      if(choice==='desktop'||choice==='simple')hash=choice;
    }catch{}
+ }
+ if(hash==='simple'){
+   location.replace('simple.html');
+   return;
  }
  // Keep previously shared Simple view links pointing to their XP equivalents.
  const [,projectId,section]=/^simple\/project\/([^/]+)(?:\/(layout|report))?$/.exec(hash)||[];

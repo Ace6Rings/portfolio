@@ -579,7 +579,7 @@ function initDesktop(boards) {
    close.title=manager?'Close project':pcb?'Close PCB Editor':'Close Schematic Editor';
    close.setAttribute('aria-label',close.title);
    focusApp(id);
-   if(!route)frame.src='workbench.html';
+   if(!route)frame.src=new URLSearchParams(location.search).get('gdsViewer')==='v2'?'workbench-v2.html':'workbench.html';
    else if(route!==target)frame.contentWindow.showPage?.(target);
  }
  function pageFor(child){

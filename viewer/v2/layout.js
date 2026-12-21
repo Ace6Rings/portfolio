@@ -309,7 +309,18 @@ function createLayoutRendererV2(redraw, model, assetProvider, options = {}) {
     if (cacheBytes <= maxBytes) return;
     for (const [index, tile] of tiles) {
       if (cacheBytes <= maxBytes) break;
-      if (!tile.data || tile.used === epoch) continue;
+      if (!tile.data || tile.pending || tile.used === epoch) continue;
+      cacheBytes -= tile.bytes;
+      tiles.delete(index);
+    }
+    if (cacheBytes <= maxBytes) return;
+    const candidates = [];
+    for (const [index, tile] of tiles) {
+      if (tile.data && !tile.pending) candidates.push([index, tile]);
+    }
+    candidates.sort((a, b) => (a[1].used - b[1].used) || ((a[1].ready || 0) - (b[1].ready || 0)));
+    for (const [index, tile] of candidates) {
+      if (cacheBytes <= maxBytes) break;
       cacheBytes -= tile.bytes;
       tiles.delete(index);
     }

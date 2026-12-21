@@ -237,6 +237,8 @@ test('registry resolves exact projects, never falls back for unknown ID, and wor
   assert.throws(() => reg.resolveAssetUrl('/viewer/foo.webp', rootUrl));
   assert.throws(() => reg.resolveAssetUrl('https://evil.example/x.bin', rootUrl));
   assert.throws(() => reg.resolveAssetUrl('..\\x.bin', rootUrl));
+  assert.throws(() => reg.resolveAssetUrl('../../../../server.js', rootUrl));
+  assert.throws(() => reg.resolveAssetUrl('../../../../reports/aceputer.md', subUrl));
 });
 
 test('layout renderer: fresh model not mutated, empty tiles skipped, retry/degraded status, abort and dispose clean', async () => {

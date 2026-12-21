@@ -1,31 +1,7 @@
 {
-  "timestamp": "2026-12-21T21:47:31.776Z",
+  "timestamp": "2026-12-21T22:33:23.313Z",
   "baseUrl": "http://127.0.0.1:3000",
   "tests": {
-    "B03": {
-      "pass": true,
-      "detail": {
-        "resetClicked": true,
-        "bodyEditor": true,
-        "drawsBefore": 23,
-        "drawsAfter": 23,
-        "hasReport": true,
-        "errors": []
-      }
-    },
-    "B04": {
-      "pass": true,
-      "detail": {
-        "expected": "aceputer",
-        "mounted": "aceputer",
-        "dieCount": 1,
-        "canvasCount": 1,
-        "lastError": null,
-        "cpuBytes": 0,
-        "gpuBytes": 2580,
-        "errors": []
-      }
-    },
     "B05": {
       "pass": true,
       "detail": {
@@ -39,12 +15,15 @@
       }
     },
     "B06": {
-      "pass": false,
+      "pass": true,
       "detail": {
-        "ok": false,
+        "ok": true,
         "viaBefore": false,
         "viaAfter": true,
-        "isoCheckedCount": 8,
+        "isoPressed": true,
+        "soloMid": 5,
+        "allPressed": true,
+        "soloAfter": -1,
         "restoredCount": 8,
         "spacingMid": "200",
         "spacingReset": "100",
@@ -68,6 +47,74 @@
         "darkBefore": true,
         "darkAfter": false,
         "errors": []
+      }
+    },
+    "B09": {
+      "pass": true,
+      "detail": [
+        {
+          "viewport": "375x812",
+          "outerScrollW": 375,
+          "innerW": 375,
+          "frameScrollW": 359,
+          "frameInnerW": 359,
+          "hasControls": true,
+          "ok": true
+        },
+        {
+          "viewport": "320x640",
+          "outerScrollW": 320,
+          "innerW": 320,
+          "frameScrollW": 304,
+          "frameInnerW": 304,
+          "hasControls": true,
+          "ok": true
+        }
+      ]
+    },
+    "B10": {
+      "pass": true,
+      "detail": {
+        "delayedManifest": {
+          "ok": true,
+          "previewVisibleWhileHeld": true,
+          "interceptedCount": 2
+        },
+        "tile404": {
+          "ok": true,
+          "tile404Count": 11,
+          "statusHidden": false,
+          "statusText": "High-detail tile unavailable · showing overview",
+          "degradedReason": "High-detail tile unavailable · showing overview",
+          "failedTiles": 11,
+          "uncaught": 0
+        },
+        "corruptTile": {
+          "ok": true,
+          "failedTiles": 4,
+          "degradedReason": "High-detail tile unavailable · showing overview",
+          "statusText": "High-detail tile unavailable · showing overview",
+          "uncaught": 0
+        },
+        "disabledLocalStorage": {
+          "ok": true,
+          "uncaught": 0
+        },
+        "missingDecompressionStream": {
+          "ok": true,
+          "previewVisible": true,
+          "statusText": "Overview unavailable · showing previewRetry",
+          "lastError": "Overview unavailable · showing preview",
+          "uncaught": 0
+        }
+      }
+    },
+    "B12": {
+      "pass": true,
+      "detail": {
+        "closedOne": true,
+        "remainingIframes": 2,
+        "uncaught": 0
       }
     }
   },

@@ -45,6 +45,10 @@
     if (resolved.origin !== base.origin) {
       throw new Error('Rejected cross-origin asset path: ' + relativePath);
     }
+    const allowedRoot = new URL('../../../', base);
+    if (allowedRoot.pathname.endsWith('/viewer/') && !resolved.pathname.startsWith(allowedRoot.pathname)) {
+      throw new Error('Rejected asset path outside viewer root: ' + relativePath);
+    }
     return resolved.href;
   }
 

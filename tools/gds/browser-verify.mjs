@@ -490,7 +490,7 @@ async function runTests(chrome) {
         b02Details.push({ label: c.label, ok, info, bad, errors: page.rec.errors });
         if (!ok) b02Ok = false;
 
-        await takeShot(page, `${c.label}-assembled.png`);
+        await takeShot(page, `${c.label}-exploded.png`);
 
         const forbidden = c.v2
           ? checkForbiddenV2Requests(page.rec.requests)
@@ -717,7 +717,7 @@ async function runTests(chrome) {
       await page.inFrame(`doc.querySelector('#gds [data-action="explode"]')?.click()`);
       await sleep(800);
       await waitFrames(page, 6);
-      await takeShot(page, 'legacy-aceputerv2-exploded.png');
+      await takeShot(page, 'legacy-aceputerv2-assembled.png');
     } catch {} finally {
       await page.closePage();
     }

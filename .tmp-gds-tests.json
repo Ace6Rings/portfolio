@@ -1,0 +1,75 @@
+{
+  "timestamp": "2026-12-21T21:47:31.776Z",
+  "baseUrl": "http://127.0.0.1:3000",
+  "tests": {
+    "B03": {
+      "pass": true,
+      "detail": {
+        "resetClicked": true,
+        "bodyEditor": true,
+        "drawsBefore": 23,
+        "drawsAfter": 23,
+        "hasReport": true,
+        "errors": []
+      }
+    },
+    "B04": {
+      "pass": true,
+      "detail": {
+        "expected": "aceputer",
+        "mounted": "aceputer",
+        "dieCount": 1,
+        "canvasCount": 1,
+        "lastError": null,
+        "cpuBytes": 0,
+        "gpuBytes": 2580,
+        "errors": []
+      }
+    },
+    "B05": {
+      "pass": true,
+      "detail": {
+        "initBtnText": "Assemble",
+        "afterToggleText": "Explode",
+        "beforeZoom": "1×",
+        "afterZoom": "48×",
+        "beforeScale": "200 µm",
+        "afterScale": "5 µm",
+        "dataMesh": true
+      }
+    },
+    "B06": {
+      "pass": false,
+      "detail": {
+        "ok": false,
+        "viaBefore": false,
+        "viaAfter": true,
+        "isoCheckedCount": 8,
+        "restoredCount": 8,
+        "spacingMid": "200",
+        "spacingReset": "100",
+        "layerCount": 10
+      }
+    },
+    "B07": {
+      "pass": true,
+      "detail": {
+        "toggled": 6,
+        "newReqs": 1,
+        "forbidden": []
+      }
+    },
+    "B08": {
+      "pass": true,
+      "detail": {
+        "expandedOpen": true,
+        "expandedClosed": true,
+        "focusBack": "expand",
+        "darkBefore": true,
+        "darkAfter": false,
+        "errors": []
+      }
+    }
+  },
+  "benchmarks": null
+}

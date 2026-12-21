@@ -1,0 +1,145 @@
+{
+  "timestamp": "2026-12-21T21:27:33.484Z",
+  "baseUrl": "http://127.0.0.1:3000",
+  "tests": {
+    "B01": {
+      "pass": false,
+      "detail": [
+        {
+          "url": "http://127.0.0.1:3000/#welcome",
+          "v2Hits": [],
+          "errors": 0
+        },
+        {
+          "url": "http://127.0.0.1:3000/#simple",
+          "v2Hits": [],
+          "errors": 0
+        },
+        {
+          "url": "http://127.0.0.1:3000/workbench.html#report/aceputer",
+          "v2Hits": [],
+          "errors": 1
+        }
+      ]
+    },
+    "B02": {
+      "pass": false,
+      "detail": [
+        {
+          "label": "legacy-aceputer",
+          "ok": false,
+          "error": "waitFor timeout: Boolean(document.querySelector('#gds .die canvas:not([hidden])'))"
+        },
+        {
+          "label": "legacy-aceputerv2",
+          "ok": false,
+          "error": "waitFor timeout: Boolean(document.querySelector('#gds .die canvas:not([hidden])'))"
+        },
+        {
+          "label": "v2-aceputer",
+          "ok": false,
+          "error": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+        },
+        {
+          "label": "v2-aceputerv2",
+          "ok": false,
+          "error": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+        },
+        {
+          "label": "shell-parent-v2",
+          "ok": true,
+          "stats": {
+            "mounted": "aceputerv2",
+            "hasErr": false
+          },
+          "bad": [],
+          "errors": []
+        }
+      ]
+    },
+    "B11": {
+      "pass": true,
+      "detail": [
+        {
+          "label": "shell-parent-v2",
+          "forbidden": [],
+          "reqCount": 219
+        }
+      ]
+    },
+    "B03": {
+      "pass": false,
+      "detail": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"]'))"
+    },
+    "B04": {
+      "pass": false,
+      "detail": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+    },
+    "B05": {
+      "pass": false,
+      "detail": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+    },
+    "B06": {
+      "pass": false,
+      "detail": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+    },
+    "B07": {
+      "pass": false,
+      "detail": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+    },
+    "B08": {
+      "pass": false,
+      "detail": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+    },
+    "B09": {
+      "pass": false,
+      "detail": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+    },
+    "B10": {
+      "pass": false,
+      "detail": {
+        "delayedManifest": {
+          "ok": false,
+          "error": "waitFor timeout: Boolean(document.querySelector('#gds .die img:not([hidden])'))"
+        },
+        "tile404": {
+          "ok": false,
+          "error": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+        },
+        "corruptTile": {
+          "ok": false,
+          "error": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+        },
+        "disabledLocalStorage": {
+          "ok": false,
+          "error": "waitFor timeout: Boolean(document.querySelector('#gds .die[data-ready=\"true\"] canvas:not([hidden])'))"
+        },
+        "missingDecompressionStream": {
+          "ok": false,
+          "previewVisible": false,
+          "statusText": "",
+          "lastError": null,
+          "uncaught": 1
+        }
+      }
+    },
+    "B12": {
+      "pass": true,
+      "detail": {
+        "closedOne": true,
+        "remainingIframes": 2,
+        "uncaught": 0
+      }
+    },
+    "B13": {
+      "pass": false,
+      "detail": {
+        "editorSvg": 0,
+        "reportTitle": "",
+        "reportBlocks": 0,
+        "uncaught": 1
+      }
+    }
+  },
+  "benchmarks": null
+}

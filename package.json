@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check drawing.js && node --check desktop.js && node --check wiring.js && node --check pc/shell.js",
+    "build": "node --check server.js && node --check drawing.js && node --check desktop.js && node --check wiring.js && node --check pc/shell.js && node --check viewer/v2/registry.js && node --check viewer/v2/prisms.js && node --check viewer/v2/layout.js && node --check viewer/v2/die.js && node --check tools/gds/validate-manifest.mjs && node --check tools/gds/convert-legacy.mjs",
     "test": "node --test drawing.test.ts",
+    "test:gds": "node --test tools/gds/gds-v2.test.mjs",
     "lint": "npm run build"
   },
   "dependencies": {

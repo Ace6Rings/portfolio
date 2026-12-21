@@ -1,0 +1,357 @@
+# Portfolio GDS viewer integration — implementation, testing, and shipping playbook
+
+**For Gemini Helium (implementation agent)** · **Goal:** the newer GDS Viewer's visual quality, with the existing portfolio's immediate startup and responsive, preconfigured projects.  
+**Target:** `Ace6Rings/portfolio` · **Upstream:** `Ace6Rings/gds-viewer`  
+**Prepared:** 2026-12-21 · This is an implementation specification, not an implemented or tested patch.
+
+## 0. Read this first: definition of success
+
+Implement a **static, preprocessed portfolio edition of the newer rendering engine**. When a visitor opens Aceputer or AceputerV2, the correct die preview must appear immediately, then become interactive without asking the visitor to choose a file, cell, process, or layers. Improve the rendering and interaction, retain the portfolio's workbench, and load only the geometry needed for the visible detail level.
+
+Do not put the full standalone application in an iframe, link out in place of the built-in viewer, or run the raw GDS parser in the visitor's browser. Do not turn a viewer migration into a portfolio redesign. Do not rewrite the parser, shaders, camera math, or workbench from scratch. Do not silently substitute a picture for a working 3D viewer and call it complete.
+
+**Required outcomes**
+
+- Correct layout and dimensions for both `aceputer` and `aceputerv2`; existing project navigation works without changes in user workflow.
+- Existing preview is immediate; interactive overview appears automatically; high detail is loaded progressively on zoom. No GDS file picker, drag/drop, cell picker, or process-map editor.
+- The modern GPU renderer, material/lighting pipeline, smooth camera and LOD (level of detail) transitions, layer isolation and explosion, performance mode, and fallback behavior work with preprocessed assets.
+- Initial responsiveness is at least comparable to the legacy viewer, subject to the measured release gates in §8. No new global parsing work, full-layout download, or full-layout GPU preallocation at startup.
+- No regressions to project pages, schematic editor, reports, desktop windows, theme, keyboard shortcuts, touch behavior, or expanded viewer.
+- One identifiable upstream version and a documented, repeatable asset-preparation/update procedure. Tests and a rollback path must exist before enabling by default.
+
+**Execution rule:** follow the numbered stages in order. Do not jump to shipping. Commit each verified stage separately. If a gate fails, fix the smallest cause, rerun the failing test, then rerun all affected earlier tests. If the cause remains after two focused attempts, stop at the last passing checkpoint and report the blocker, exact evidence, and next proposed fix. Never weaken a test or increase a resource limit merely to pass. Never overwrite the user's unrelated changes.
+
+### Execution checklist (use as a task list)
+
+Work on one milestone at a time. Stop, run its gate, and record the result before continuing.
+
+| Order | Stage | Deliverable / evidence |
+|---:|---|---|
+| 0 | §2 | Clean branch, pinned sources, old-viewer baseline measurements |
+| 1 | §3 | Static schema, project mapping, fixture and unit conventions |
+| 2 | §4 | Reversible converter and both known-good legacy-data bundles |
+| 3 | §5 | New engine and portfolio adapter working with those bundles; opt-in only |
+| 4 | §6 | Compare to standalone; generate richer static assets offline only if required |
+| 5 | §7 | Automated correctness, lifecycle, browser and visual regressions |
+| 6 | §8 | Actual comparable performance measurements and passing budgets |
+| 7 | §9 | Clean preview, review, owner-approved default switch, smoke test and rollback |
+| At any failure | §10 | Diagnose, make localized fix, retest; preserve last passing state |
+
+Required versus optional: ship the modern static engine, both preconfigured projects, old interactions, progressive detail, correctness and speed. Gold-layer reassignment and 4K export may be deferred if they threaten those goals; they must not leave broken controls. Never add live file parsing to the public portfolio.
+
+## 1. Repository facts and the chosen architecture
+
+### 1.1 Verified starting points
+
+The public repository sources were reviewed at these commits. Check the actual checkout before editing; if a file has changed, reconcile these notes against the source rather than blindly applying the old line locations.
+
+- Portfolio: [`412ec52fc735e40ef3198075745f3036465ba65c`](https://github.com/Ace6Rings/portfolio/tree/412ec52fc735e40ef3198075745f3036465ba65c).
+- Standalone: [`1cd2dbb0cfe430b3336bac31de549289d34a1424`](https://github.com/Ace6Rings/gds-viewer/tree/1cd2dbb0cfe430b3336bac31de549289d34a1424), which includes 4K capture. Pin this commit for the migration unless the owner requests another; record the actual SHA used. The repository has a GPL-3.0 license; preserve upstream notices and confirm distribution/license compatibility with the owner before publication. Do not remove licensing information or relicense on the owner's behalf.
+
+| Portfolio file | Observed behavior / responsibility |
+|---|---|
+| `workbench.html` | Loads `viewer/metal.js`, `viewer/aceputer/metal.js`, `viewer/prisms.js`, `viewer/layout.js`, `viewer/die.js`, then `desktop.js` as deferred classic scripts; uses `<base href="./">`; contains `#gds` and `#expanded-die`. |
+| `desktop.js` | Calls `showDie(board)` on manager/PCB routes; reset can click `#gds [data-action=reset]`. Preserve these contracts. |
+| `common.js` | Project/board configuration; inspect alongside route code. |
+| `viewer/die.js` | `initDieViewer(cfg)` scoped to a host; `window.showDie(project)` mounts one project viewer, disposes previous instance, builds markup, sets preview, retains per-project settings. Already coordinates dialog and route placement. |
+| `viewer/layout.js` | `createLayoutRenderer(redraw, config)` uses hardcoded GF180 layer list, overview rectangles, compressed tile arrays and layer WebP masks, on-demand geometry, software fallback. |
+| `viewer/prisms.js` | Legacy WebGL2 instanced rectangular prism renderer. |
+| `viewer/aceputerv2-layout.js`, `viewer/aceputer/aceputer-layout.js`, `viewer/metal.js`, `viewer/aceputer/metal.js`, per-project `layers/`, `*-preview.webp`, `*-lite.webp`, full WebPs | Existing working data. Start from these; do not delete or assume they contain all raw GDS geometry. |
+| `tools/PUBLISHING.md`, `AGENTS.md`, `GEMINI.md` | Repo instructions and publishing rules. Follow applicable instructions; don't edit project reports to implement the viewer. |
+| `package.json`, `bun.lock`, `drawing.test.ts`, `server.js` | Existing Express/static app, build/lint syntax checks and Node test suite; preserve the package-manager lockfile. |
+
+| Standalone file | Observed behavior / responsibility |
+|---|---|
+| `assets/prisms.js` | Modern shader supporting polygon meshes and clipped geometry, GPU warmup, resident/full/bin/region buffers, memory accounting/eviction, OOM/context-loss handling. Port as a coherent unit, not isolated shader lines. |
+| `assets/layout.js` | `createLayoutRenderer(redraw)` uses `gdsModel`. Has genuinely useful non-local streamed/prepacked tile path as well as a **different** live local-worker path. Contains mask/film cache, LOD transitions, geometry/rendering, static tile loader, material definitions, full-detail prep hooks. |
+| `assets/die.js`, `assets/index.html`, `assets/die.css` | New single-document viewer controls, smooth zoom, gold selection, capture, rendering parameters, styles. Uses document globals and assumes certain markup exists. Adapt only relevant behavior and markup. |
+| `app.js` | Standalone host controls upload/mapping and worker lifecycle, puts `parent.localModel` into an iframe. **Do not import this application.** |
+| `assets/local-worker.js`, `coords.wasm`, `coords.wat`, process stack JSON files | Raw parser, hierarchy/shape traversal, masks and geometry. Can be used by **offline development/export tools only** if new assets are needed. |
+| `test/gds-parser.test.js`, `.github/workflows/ci.yml` | Upstream regression tests and CI. Run them at the pinned SHA; use as references for geometry checks. They do not prove portfolio integration works. |
+
+### 1.2 Key compatibility traps — read before coding
+
+1. The newer layout renderer **mutates** `gdsModel` (e.g. clears `layers` and `overview` after consuming them). Provide a fresh owned model per mount. Do not use a single mutable global model for both chips or reuse a consumed object.
+2. New `layout.js` explicitly uses `gdsModel.local` to enter code that expects `images`, `render()`, `prepare()`, resident/full buffers, worker cancellation, etc. It is **not** a generic “run locally” switch. For static data use `local: false`.
+3. `gdsModel.viewport: true` with `local: false` invokes a `POST viewport` endpoint. The portfolio does not implement that service. Start with `viewport: false` and use static tile meshes/masks. Do not add an API just to make this branch work.
+4. `gdsModel.progressive` currently has two jobs: deciding whether tiles contain cap/edge mesh payloads, and enabling `watchQuality()` polling `quality` and loading `fine/<index>.webp`. Those endpoints/files belong to another edition. Separate these responsibilities: static mode never polls `quality`; use an explicit `tileFormat` to decide the decoder. `progressive: false` alone is not sufficient if mesh tiles are required.
+5. New static tile/mask code hardcodes `tiles/<index>.bin`, `tiles.js`, `layers/<layer.id>.webp`, and other relative paths. `layer.id` becomes an array index in the new renderer, whereas old filenames use GDS layer numbers. Resolve paths through the selected project's manifest/base URL, not document-relative guessed paths.
+6. Old `die.js` owns lifecycle and route integration; new `die.js` assumes one `.die` in its own document, uses `document.querySelector`, standalone theme keys, document-level input handlers and iframe messages. Copying it over the old file would break project switching, shortcut ownership and disposal. Preserve the portfolio shell and adapt the new controller to explicit mount/dispose.
+7. Old geometry is compressed differently on each project, and the old array order is not physical stack order. Contact and Metal 1 use different source indices from their stack positions. Never zip arrays by position without a verified mapping.
+8. Standalone worker normalizes the longer die dimension to `1440` scene units, sets `origin=[left,top]`, Y-down, `unit=1440/max(W,H)` for DBU→scene, `umPerUnit=dbu/unit`. Legacy projects use their own scene conventions. Preserve the old world coordinates for the compatibility conversion; only normalize regenerated data consistently (every dimension, tile origin, mesh, width, scale bar, etc.). Avoid a second Y flip or a second unit conversion.
+9. A static tile path exists but is not a complete tested asset-production pipeline in the browser-only upstream repository. Do not assume `viewer.py`, `scripts/offline.py`, or a KLayout converter is available: the upstream README says these external tools are not shipped. Do not fabricate a raw source GDS file.
+10. The non-local static branch is not identical to the modern live branch. Some polish, sharp viewport masks and full-detail preparation are conditional on `local`. Do not turn on `local` to obtain these effects. Restore needed visual functions against static data, and verify the result against the standalone baseline.
+
+### 1.3 Implementation decision (one route, not a choice of unrelated designs)
+
+Use the **modern engine's existing static tile path** with a small portfolio-specific adapter and an offline data preparation tool. Make the modern renderer independent of global `gdsModel` via `createLayoutRenderer(redraw, model, assetProvider, options)` (names can vary; contract cannot). Use the portfolio's existing `showDie(project)` as the integration seam. Keep the old viewer intact as a rollback/oracle until release gates pass. Do not create a second permanent independent renderer or a second standalone site.
+
+Prefer plain JS and static assets, matching the existing app. No framework, build pipeline overhaul, live geometry backend, new app-level iframe, runtime parser dependencies, or remotely hosted executable scripts.
+
+```text
+Current workbench / route / project metadata
+  -> showDie(project) / portfolio adapter / mount + dispose
+     -> preview, controls, state, modern die camera/compositing
+        -> createLayoutRenderer(..., staticModel, assetProvider)
+           -> modern createPrisms() / software fallback
+           -> static manifest + visible compressed tiles + raster masks
+
+Offline only: trusted source layout or existing packed assets
+  -> deterministic converter/exporter -> validate -> static asset bundle
+```
+
+## 2. Stage 0 — freeze baselines and inspect the actual environment
+
+1. From the target checkout: `git status --short`, `git remote -v`, `git rev-parse HEAD`, `git log -1 --oneline`. Read `AGENTS.md`, `GEMINI.md`, any directory-local instructions, and `tools/PUBLISHING.md`. Preserve unrelated modifications. If no local checkout exists, clone the two repos into separate directories. If access is blocked, ask for the repos rather than inventing source.
+2. Branch from the owner's intended portfolio branch (new branch suggested: `feat/static-gds-viewer-v2`). Keep a reference to the unmodified portfolio SHA. Obtain the pinned standalone checkout in a separate sibling directory, not nested in the public portfolio tree. Record both SHAs in `docs/gds-viewer-migration.md` (create it if needed). Compare relevant files using `git diff --no-index` or a diff utility. Do not blindly cherry-pick commits between repos.
+3. Inventory exact project asset filenames, size in bytes, layer IDs/order, source variables, project routes, available local raw GDS or GDS.GZ files and any existing generation scripts. Check the CPU project sources (`Ace6Rings/Aceputer`, `Ace6Rings/AceputerV2`) and their authorized release/build outputs for the **same revision/top cell** as the portfolio previews. Do not assume the latest tapeout artifact matches the current portfolio. Record authoritative source URL/path, revision, hash, top-cell name, units, bounds and layer mapping where obtained. If raw data is missing, note it and implement the legacy-data compatibility checkpoint first (§4); see §6 for when missing data blocks final quality sign-off.
+4. Use the package manager already in the repo. The observed portfolio has `bun.lock`; if Bun is available use `bun install --frozen-lockfile`. Otherwise use an authorized reproducible installation according to current repo instructions; do not silently introduce competing lockfiles. Use a Node version capable of running its `.ts` tests (e.g. a suitable Node 22 release; verify). Observed commands: `npm run build`, `npm run lint`, `npm test` (`node --test drawing.test.ts`), `npm start` (`node server.js`). Inspect actual package scripts first. Run baseline commands and record any preexisting errors. For standalone: use its `package-lock.json` and `npm ci`, `npm test`, `npm run lint`, `npm run build`.
+5. Run the legacy app via its existing local server. Per publishing guide, test `http://localhost:3000/#welcome`, `#simple/project/aceputerv2`, `#pcb/aceputer`, the AceputerV2 PCB route, project manager route, schematic and report routes. Inspect actual routes in `common.js`, `desktop.js`, and `pc/shell.js`. Keep separate baseline/preview ports or directories so browsers don't mix caches.
+6. Record legacy desktop/mobile screenshots, interaction sequences and metrics using §8 **before edits**. If original source GDS is verified, load it in the pinned standalone app in a development browser with preselected correct cell/layers and capture the same top, assembled, exploded, isolated and zoomed views. This is the visual reference; do not use a different die or arbitrary GDS sample as the comparison. Mark missing comparison data explicitly.
+7. Create a short baseline report with measured cold/warm startup, per-project requests and bytes, zoom/pan frame timing, memory indicators, screenshots, test outputs and environment (browser/version, device, resolution, DPR, GPU/software rendering, network settings). A picture alone is not a performance measurement.
+
+**Gate 0:** clean/understood baseline; exact reference revisions and assets recorded; no uncontrolled working-tree changes. If existing tests fail unrelated to this task, document the prior failure and prove your change did not introduce it; don't edit unrelated systems just to obtain a green run.
+
+## 3. Specify the data contract before editing the renderers
+
+Implement a versioned static manifest per chip and one registry keyed by exact existing project IDs. Suggested paths under `viewer/v2/projects/<id>/`; use existing conventions if the repo has a better equivalent. All paths in the manifest are relative to its own directory and must stay within that directory or an explicitly allowed shared static asset root. Resolve via `new URL(relative, manifestURL)`, accounting for the existing base path and GitHub Pages/reverse-proxy subpaths. Never fetch `main`/raw GitHub JS at runtime.
+
+Representative schema (placeholders below describe fields, not literal data to ship):
+
+```ts
+interface StaticChipManifest {
+  schemaVersion: 1;
+  projectId: 'aceputer' | 'aceputerv2'; // extensible with new registry entries
+  source: { revision: string; sha256: string; topCell: string | null;
+            kind: 'legacy-packed' | 'verified-gds'; exporterVersion: string };
+  width: number; height: number;      // scene units; >0, finite
+  umPerUnit: number;                 // physical micrometres per scene unit
+  unit: number;                      // scene units per integer geometry unit, >0
+  tile: number;                      // tile size in integer geometry units
+  columns: number; rows: number;     // positive integer grid, covers the die
+  tileFormat: 'rect-u32-v1' | 'mesh-rect-u32-v1';
+  images: { preview: string; lite: string; detail: string };
+  layers: Array<{
+    pair: string;                    // real GDS layer/datatype, e.g. '34/0'
+    name: string; role: string; material: number;
+    thickness: number; metal: string; pigment: string; opacity: number;
+    defaultVisible: boolean; tiled: boolean;
+    mask: string | null;            // null only if resident geometry completely supplies layer
+  }>;
+  overview: string;                  // small typed/validated per-layer overview payload
+  tiles: { pathTemplate: string; nonempty: number[]; maxDecodedBytes: number };
+}
+```
+
+Document exact file format, endianness, per-file sizes/hashes, coordinate origin/scaling, layer order, and what is intentionally approximated. Geometry schema may use a separate asset index instead of a large inline dictionary. The manifest must be small; no huge geometry arrays in it. Build-time validation must reject missing required assets, duplicate pairs, ambiguous paths, invalid dimensions, misordered tile layer entries, unsupported version/format, overlarge counts and incorrect hashes. Runtime should validate header/counts/lengths before allocations and show a safe fallback on failure. Include a test fixture that is deliberately malformed.
+
+**Adapter rules:** map physical stack order to source index and GDS pair explicitly; `model.layers` array order equals `model.overview` and each tile's layer order. Keep `layer.id` as the renderer's array index; use separate `pair`, mask URL and explicit data key. Build a fresh owned `model` with flags `local:false`, `viewport:false`, `streamed:true`, `progressive:false`, plus manifest `tileFormat`; inject `assetProvider` for all preview/mask/tile/overview loading. Adapt the upstream cache loader to use that provider. Do not supply fake `prepare()`/`render()` functions or pretend live geometry exists. `requestViewport`, `prepareDetail`, and `watchQuality` must be disabled for static assets.
+
+**Legacy reference values to verify against actual source** (not blindly copy into regenerated assets):
+
+| | AceputerV2 | Aceputer |
+|---|---|---|
+| `cfg.width / height` | 1440.32 / 736.96 | 1440 / 658.7717 |
+| `umPerUnit` | 1 | 711.2 / 1440 |
+| `unitScale` | 1 / 200 | 1440 / 711200 |
+| tile size in scene units | 75 | 72 |
+| grid | 20 columns × 10 rows | 20 × 10 |
+| packed rect encoding | delta-coded `uint16` | delta-coded `uint32` |
+| overview global | `overviewMetal` | `window.aceputerOverviewMetal` |
+| fine source global | `aceputerLayout` | `aceputerV1Layout` |
+| mask root | `viewer/layers/` | `viewer/aceputer/layers/` |
+
+Legacy `definitions` uses source order `Active:0, Poly:1, Contact:3, Metal 1:2, Via 1:4, Metal 2:5, Via 2:6, Metal 3:7, Via 3:8, Metal 4:9`. Preserve visible defaults (vias initially hidden), palette and gold top behavior. **Verify datatype from source or existing authoritative layer map**; don't assume all `layer/0` without checking. Preserve original physical size by asserting `width * umPerUnit` and `height * umPerUnit` match the legacy size or a documented verified correction. Do not round bounds before generating tile indices.
+
+**Gate 1:** schema, project registry, mapping, exact units and test fixture documented; no UI behavior change yet.
+
+## 4. Stage 1 — compatibility asset conversion (low-risk checkpoint)
+
+This is the required first working checkpoint, even if richer GDS data will subsequently be generated. It isolates engine/host bugs from mistakes in geometry generation. Use the already-working data, without additional inference about the chip.
+
+1. Create an offline tool (suggest `tools/gds/convert-legacy.mjs`; use existing JS runtime). Read only the expected trusted asset declarations, using a constrained parser or a build-time isolated context, **not** arbitrary network JS. Inspect actual file syntax. Use filesystem and zlib/deflate at build time; do not add browser dependencies for the converter.
+2. Extract existing overview arrays and mask/preview references. Decode each tile exactly as old `viewer/layout.js` `unpack()` does: base64 → deflate → per layer 4-byte little-endian rectangle count → four arrays of `count` x, y, width, height values. Reconstruct x/y via cumulative sums with unsigned wrap **at the original word width**. Then widen coordinates to u32 and re-encode **delta-coded modulo 2^32**, or explicitly document a different decoder; merely reinterpreting u16 bytes as u32 is wrong. Preserve widths/heights and tile-relative origin. Count arrays are column-major attributes, not interleaved `[x,y,w,h]` until decoded. Reorder each tile's layer entries into manifest physical order. Empty layer = count 0; an entirely empty tile can be represented by the manifest without fetching a missing file. Validate buffer offsets and exact end of input.
+3. Output independently deflated tiles, with manifest-listed bounds and explicit sparse index. Start with the existing upstream nonprogressive u32 rectangle format (`rect-u32-v1`) so the modern static path can be used with minimal changes. For each tile, `index = y * columns + x`; `tileOrigin = [x * tile * unit, y * tile * unit]`. Make assets cacheable and addressable per project. Reuse existing WebPs (avoid duplicating big images unless a new artifact is necessary). Keep the top-layer policy consistent: if top-level resident geometry is complete, do not also draw it from tile data; if top geometry is tiled, supply its mask and do not skip its tile. Avoid double-rendered geometry or incorrectly suppressing top metal.
+4. Decode the produced assets with an independent test using the old decoder's expected rectangles. Compare **all** layers/tiles with old rectangles after remap, using exact integer coords or tolerance for Float32 of scene values. Compare counts, union bounds, selected layer order, representative rectangles including tile seams and unsigned wrap. Save a manifest hash and deterministic asset inventory. Conversion should be idempotent; run twice in separate directories, compare hashes (stable ordering/compression settings; exclude wall-clock date from outputs).
+5. If whole legacy JS tile payloads are massive, they are converter inputs only; do not load them for the modern viewer. If the static bundle exceeds hosting size or file count limits, stop and measure. An acceptable smaller fallback is a provider that lazily reads the existing packed format, retaining u16/u32 decoding and mapping, only if baseline network/performance gates still pass. Do not force users to download two complete formats at runtime.
+
+**Gate 2:** both project compatibility bundles pass exhaustive round-trip geometry assertions, manifest validation and deterministic build. No raw GDS needed for this checkpoint. Do not yet claim standalone-quality parity; old data may omit fine/nonrectangular geometry.
+
+## 5. Stage 2 — integrate the new static renderer and preserve the host
+
+First mount the verified stage-1 legacy-data compatibility bundles; do not introduce regenerated geometry yet. Implement this in small commits, with the candidate under a separate namespace/module path (e.g. `viewer/v2/`) until tested. Preserve the original `viewer/` entry points and data while developing. Keep changes to upstream renderer auditable via a pinned vendor/update note and a small adapter patch; avoid a new permanent fork with undocumented edits. A shared upstream static-provider API can later be proposed separately; changes to the standalone repo itself are not necessary for this portfolio release.
+
+### 5.1 Renderer / provider seam
+
+1. Bring in pinned modern `assets/prisms.js` as a coherent renderer. Preserve licensed notices, memory accounting, buffer checks, depth limit, subpixel filtering, context loss and software fallback. Check actual public return methods used by the new `layout.js`; the old `layout.js` and new `prisms.js` are not assured drop-in compatible. Port modern `assets/layout.js` together with it. Do not instantiate duplicate GL contexts for the legacy and modern versions simultaneously.
+2. Change modern layout initialization to use passed model/provider; no `window.gdsModel`, `parent.localModel`, dynamic global script variables or module-level mutable cross-project cache. Keep private state per mounted instance. Pass layer metadata, overview and mask URLs explicitly. Keep upstream materials, geometry, clipping, film caches, culling and LOD as much as possible. For static tiles use `model.tileFormat`, never `progressive`, to enter mesh decoding. All provider fetch URLs must resolve from manifest; use `AbortController`, length limits and explicit errors. Respect compressed/uncompressed limits and verify decoded buffer length and layer count. Use typed arrays and bound in-flight decode memory; no decoding everything on startup. If `DecompressionStream` unavailable, use the existing software/overview fallback; a minimal compatible decoder is allowed only if needed and tested. No runtime GDS parser or full-layout worker.
+3. Keep full-detail quality via static high-detail geometry and masks. During the §6 visual comparison, if the static path is visually worse because `local` gates polish/viewport effects, extract a capability (e.g. `supportsPolishedMask`, static high-resolution region provider) independent of live GDS workers. Adapt it to preprocessed masks/geometry, retain alpha and lighting, and verify screenshots; don't fake a live worker or send `POST viewport`. Add finer raster tiles only if this measured comparison requires them, and load visible regions lazily. For optional gold-layer selection, material changes must update color/cache, never reorder or erase geometry. If the non-local branch cannot correctly handle moving the gold finish to another layer, omit the new picker for first ship (keep existing palettes), document it, and don't expose broken controls.
+4. Provide true `dispose()` in addition to `clear()`/mode reset. Abandon/invalidate pending tile promises, fetches, mask loads and async render results using a per-mount generation token/abort signal. Clear timers and queues, close ImageBitmaps, release canvases/cache arrays and GPU buffers, and delete WebGL programs/shaders/buffers/textures/framebuffers/VAOs actually allocated by this instance where applicable. `releaseAll()` is not automatically full context disposal: inspect it. On context loss use software/mask fallback; on restoration remount/rebuild correctly or offer retry; never loop allocating GL contexts. Aborted or disposed async completions must not draw, increment cache accounting, register callbacks or create unhandled rejections. Do not only call `tiles.clear()` and assume resources disappear.
+5. Preserve LOD: preview → small overview → visible detail. Request only in-view tiles, prioritize center, use at most upstream's five active requests (start conservative on mobile), and deprioritize obsolete requests after camera changes. Add byte-bounded CPU tile cache, including pending allocations, and retain adaptive GPU budgets. Upstream documentation: unknown/≤4 GiB reports 128 MiB per layer/256 MiB combined, higher reports 256/512 MiB; those are caps, not memory targets. CPU cache should start conservatively (e.g. 64 MiB decoded on constrained/unknown memory, 128 MiB otherwise, tune with baseline); split any tile that cannot fit. Do not render with unbounded visible tiles, masks or canvas backing stores; apply eviction or adaptive coverage. GPU accounting alone does not account for all canvas/image/browser memory. Reuse verified upstream DPR/backing pixel caps and performance mode. No redraw loop while idle except short transitions or actual pending progress; avoid animation on hidden view.
+6. Failure handling: keep valid lower detail visible while new tiles decode. Distinguish loaded empty tile (normal), missing/corrupt tile (degraded quality), and loading tile. Do not mark `meshReady`/quality “exact” while required visible tiles failed. Avoid infinite retries/HTTP spam; allow a bounded retry for transient network error. Surface “overview / detail unavailable” unobtrusively. Fatal initial asset/GL/mount failure leaves preview plus accessible retry or legacy fallback; no white/black dead canvas.
+
+### 5.2 Controller / portfolio shell
+
+1. Preserve existing `window.showDie(project)` API and `#gds`/`#expanded-die`, `data-action=reset`, project title/preview and route semantics. Keep the portfolio's host scope and per-project settings; verify `common.js` and `desktop.js`. For unknown/null/no-layout project clear/hide the viewer, never default to Aceputer or show the previous chip. Existing `showDie(board)` can run multiple times for the same project: reuse same mount if valid; on change dispose old mount before starting new one. On hidden/non-PCB route pause drawing and detail work; follow old placement/navigation behavior and dispose when appropriate. Avoid touching schematic state.
+2. Build the existing figure and controls first and immediately set correct preview. Lazy-load only the candidate engine and the selected project's manifest/overview/masks required for the first frame, not both projects or all detail tiles. Keep the preview visible while fetching/decoding, with known aspect/layout dimensions to prevent shift. Do not hide it until the canvas has a usable first rendered frame; initialize even if image decode errors (then show meaningful fallback) and handle a very fast cached image. If one asset fails, preserve preview and report error. On an immediate A→B switch, stale A response cannot write to B: use generation token and signal. Use same-origin relative/manifest URLs with versioned assets, not root-relative `/viewer/...` assumptions.
+3. Port modern controller behavior inside `initDieViewer`-style factory (or equivalent `mountViewer(host, model, callbacks)`): smooth zoom/anchoring, camera, clipping/scale, projection, new visual compositing, lighting and existing explode/assemble, top, reset, isolate, visibility, brightness, palettes, spacing, zoom and performance controls. Reuse actual equations from pinned source, not approximations. Match options markup to every queried element (`gold`, capture, etc.); either provide an element and scoped CSS or guard/remove corresponding functionality. Keep ARIA labels, keyboard canvas focus, pointer/touch capture and reduced-motion support.
+4. Theme belongs to portfolio (`portfolio-theme`, document/app theme classes and existing setter); do not import standalone's `gds-theme` global override or iframe messaging. Per-project settings use previous `storagePrefix` when possible or documented migration keys; sanitize invalid values, handle unavailable `localStorage`. Main CSS stays scoped to the viewer container/dialog, not `html`, `body` or unrelated app buttons. Respect dark/light, 320–390 px mobile width, desktop window resize, root `#gds` selectors and layering inside dialog. Confirm modal expanded/closed and direct route placement (old behavior) while preserving camera state. Do not let fullscreen leave orphaned viewer nodes or steal global keyboard commands from schematic editor.
+5. Lifecycle: use `AbortController` for listeners or explicit cleanup, disconnect `ResizeObserver`/other observers, cancel requestAnimationFrame and timers, clear pointer capture/state, reset document/dialog/fullscreen handlers owned by mount, release export object URLs, detach only owned nodes, reset host minHeight. Handle `pagehide` or equivalent window disposal; no `document` event listener surviving a mount. Restore focus when collapsing the modal. Handle hidden container size 0 without frame loop; redraw when visible/resize. A single project viewer should exist per workbench context; confirm behavior in two separate legitimate desktop windows without global cross-talk.
+6. Performance mode toggles raster/resolution/LOD budgets and cancels obsolete detail work; does not parse a layout, start full worker prep, wipe visible layers, or lock camera. Default quality should match the old initial experience; consider adaptive lower detail on constrained devices only with a visible way to opt back in. Avoid automatically loading giant detailed geometry at fit zoom. Keep layout bounds and scale bar physically correct in both modes.
+7. Candidate activation: use one explicit, documented preview switch (e.g. `?gdsViewer=v2` on the URL, preserving hash navigation) or dev configuration, default legacy during testing. Do not ship both script stacks executing; load only selected branch, namespaced to avoid collisions. In test builds expose optional scoped metrics/counters (first preview/draw, current project, in-flight/decoded/GPU bytes, active contexts/frames, errors), not private data or an unrestricted debug global. Ensure any legacy fallback unmounts candidate and releases resources first. Keep fallback behavior for missing assets/browser limitations. Default switch occurs in §9 only.
+
+### 5.3 Optional 4K export (after the core passes)
+
+The pinned upstream capture code produces 3840×2160 PNGs for assembled/exploded views. Port it behind a simple viewer control only after all required behavior passes; it is secondary to fast browsing. For static rendering, upstream export can depend on warm/cached view tiles (`geometry(v)` does not enqueue tiles on exporting frames). Before capture, compute required visible tile/mask sets for **export camera**, load them within bounds, await them/cancel on error, and clearly indicate if limited quality. Do not export a blurred or empty scene and claim full quality. Preserve interactive camera/settings, use project-specific filenames, release temporary canvases, bitmaps and object URLs, and avoid concurrent captures/auto multi-download surprises. If this feature does not pass tests, remove its UI for this release and clearly document deferral; do not compromise core viewer to ship export. No external download/upload services.
+
+**Gate 3:** both actual projects mount through existing portfolio routes using the converted compatibility data, retain controls/theme, produce the known legacy geometry correctly with the modern engine, have no live GDS/quality/viewport requests and can be disposed reliably. This is an engine/host gate; do not claim full geometry or standalone-quality parity until §6 and §7 pass. The normal site remains legacy until release gate; test candidate under explicit switch.
+
+## 6. Stage 3 — precompute higher-quality geometry, only from verified source
+
+Run this stage to obtain the full static quality target. Do not discard stage-1 assets until the new bundles have been validated. If the modern renderer on the stage-1 compatibility assets already meets the quality criteria in §7.3 for the actual chips, document evidence and keep those smaller existing assets; do not regenerate unnecessarily. Otherwise the high-quality source must be recovered and exported offline.
+
+### 6.1 Source and exporter procedure
+
+1. Verify correct chip revision, top cell, DBU (database unit), layer/datatype keys and default visibility against the current project and reference views. Obtain the actual GDS/GDS.GZ from an authorized checkout/artifact. If unable, **stop short of quality sign-off**: report missing source/top-cell/metadata to the owner, keep compatibility bundles testable, and preserve the current default viewer. Never generate approximated shapes from preview images or mislabel a different revision.
+2. Reuse an existing trusted deterministic GDS-to-preprocessed exporter if one is actually present and correct. If none exists, implement a small *offline* exporter using a pinned trusted geometry library/native KLayout facilities or the pinned upstream parser/traversal in a development-only harness. Choose the already-available verified tool; do not create a new GDS parser. Record its version and exact runnable command, e.g. `build-chip --input <verified-file> --top-cell <verified-name> --layer-map <config> --output <staging-directory>` (replace this example with a real command you implement). Pin dependencies; do not deploy these tools or input layout files as part of the static website. The standalone's Web Worker depends on browser `OffscreenCanvas` and WASM; if reusing it, use a local browser/worker harness at build time, not a Node import that assumes these APIs exist.
+3. The upstream worker emits `model`, layer `images`, resident rectangles and bins; later full prep emits geometry (`rects`, bins, paths) with explicit quality. Inspect actual protocol; these are **not identical** to the static `makeMesh` triangle/edge format. Capture masks and geometry before transferring/detaching buffers; serialize only data, never live worker callbacks. If using a flattening/export library, correctly expand hierarchy references/transforms, arrays, layer/datatype, paths (including absolute widths), polygon boundaries/holes and nonrectangular shapes. Inspect warnings about unsupported or truncated geometry; do not accept silently. Preserve the original source and hashes, not just the rendered bitmap.
+4. Emit small resident overview (large features only, deterministic), full per-layer masks in correct aspect/alpha/ink, and static detail tiles. Existing preview remains first paint; masks may have a higher-resolution static variant or spatially tiled fine masks where required to match the standalone at close zoom. Load fine mask regions only on demand; don't upload every high-res mask on mount. Use a single normalized transform documented in manifest, retain correct `umPerUnit`, and build grid around the entire die. Assign layer physical order explicitly. Thickness and visual materials remain illustrative; do not imply sign-off-grade physical verification.
+5. For nonrectangular polygons use upstream mesh representation and its `makeMesh`/shader, not bounding rectangles. A `mesh-rect-u32-v1` tile contains, **per manifest layer**: little-endian `uint32` count of signed 32-bit cap-coordinate values, `uint32` count of signed edge-coordinate values, cap coordinates in `[x,y]` triangle triples (count multiple of 6), edges in `[x0,y0,x1,y1]` groups of 4, then rectangle count and the four delta-coded u32 arrays. Confirm against pinned `unpack()` before finalizing; use `DataView` little-endian or verify byte alignment. The count is of coordinate values, not triangles/edges. Use tile-relative integer geometry units. `makeMesh` converts these to scene XY plus local Z; do not write already-normalized float positions to this integer file format. Real polygon caps must be triangulated, with true boundary edges only: no artificial vertical walls at tile cuts. Test holes, diagonals, non-convex polygons, translated references, crossing tiles, and skinny/negative-coordinate geometry. Clip consistently with the upstream `clipBox`; if a shape crosses tiles, ensure true geometry is represented with neither missing seams nor duplicate visible extrusion. Do not mix duplicate resident/rect/mesh representations without intentional LOD blending. Store bounds and maximum uncompressed bytes; break an oversized tile into bounded work via smaller tile grid rather than raising arbitrary limits.
+6. Validate source and output independently on representative shapes and all layer bounds, counts (before/after fragmentation where applicable), mask pixels, physical dimensions, top layers, and seam behavior. Where trusted geometry tooling is available, compare flattened per-layer regions (e.g. independent area/XOR for supported geometry); explain any intentional rendering-only sampling. Pixel tests alone cannot distinguish some geometry errors. If preprocessing returns truncated/incomplete/adaptive output for required detail, rerun with appropriate offline partitioning, not browser VRAM changes. If exact supported geometry cannot be obtained, clearly label the limitation and do not pass the full-quality release gate.
+7. Produce both project bundles using one documented generator/config registry, reproducible outputs and hashes. Keep raw sources, scratch exports, build-time binaries, dependencies and temp files outside the served tree and public commits unless explicitly authorized and required. Stage ready assets atomically, then run manifest checks. Never edit generated tile blobs by hand.
+
+**Gate 4:** verified data or measured equivalent legacy-data visual quality on both exact project layouts; no undisclosed truncation, lost layers or changed dimensions. If missing source prevents comparison or quality, report blocker and keep legacy default. Do not claim the compatibility checkpoint by itself satisfies high-detail parity.
+
+## 7. Stage 4 — automated tests and correctness verification
+
+Implement and run tests, not just list manual instructions. Add commands to existing scripts without removing `drawing.test.ts`; syntax-check every new/modified JS module. Prefer Node built-in test runner for pure data/lifecycle logic; add a pinned dev-only browser test framework (e.g. existing Playwright harness if present) if necessary. `npm run build` and `npm run lint` alone are syntax checks, not functional verification.
+
+### 7.1 Offline/Node tests (no browser necessary)
+
+- Converter round trip for real both-project assets, plus tiny deterministic fixtures for u16/u32 wrap, zero/negative origins after transform, empty tiles, shuffled source layer order, positive widths, polygon cap/edge sequence, cross-tile shapes, layer mask mapping and true DBU-to-scene-to-µm conversion. Decode tests compare expected arrays and bounds, not just output file existence.
+- Validation rejects invalid schema, nonexistent manifest references, oversized compressed/decompressed bytes, invalid counts/offsets, wrong tile/layer count, duplicate layer IDs/pairs, NaN/Infinity, invalid delta sums and malformed mesh lists. Ensure corrupted files cannot cause unbounded allocations. Test genuine empty tile accepted and fetched zero times if absent from nonempty index.
+- Registry selects exact project, never silent wrong-chip fallback for unknown ID. Paths resolve at root and `/portfolio/` subpath. Fresh model survives A→B→A remount with no shared mutation. Inject mock fetches for slow/aborted responses, queue priority and bounded retry/error; assert no stale result, no budget inflation or leaked entries after disposal.
+- GPU accounting mock or test hooks: upload/evict/context loss/OOM/release, total bytes stay below configured budget and return to zero when disposing all owned buffers, no stale callback after mode switch. Import applicable upstream tests if useful but adapt to actual contract; don't pretend parser tests exercise UI.
+- Regression test command(s) retain original drawing suite and run the new tests (e.g. add `test:gds` and include in CI). Record actual file paths and invocation in README/migration doc.
+
+### 7.2 Browser smoke, behavior and negative tests (actual app)
+
+Run in real Chromium with normal GPU where available; also Firefox and WebKit/Safari or actual relevant device when available. Headless SwiftShader is fine for smoke/correctness, **not** performance/GPU-memory validation. Use clean profiles, deterministic viewport sizes, DPR and network conditions. Record unsupported/unavailable device/browser tests as not run, not passed.
+
+| ID | Steps | Pass condition |
+|---|---|---|
+| B01 | Fresh load welcome/simple report/desktop without workbench viewer | No candidate parser, tile payloads or GL context initialized; existing content/links work. |
+| B02 | Open `#pcb/aceputer` directly; open AceputerV2 direct route | Immediate correct preview, then automatically usable 3D canvas, correct title, bounds/aspect/scale, no raw input dialog. No 404 or uncaught errors. |
+| B03 | Enter project manager then PCB; reset via workbench menu; return to report/schematic | Same board, correct viewer placement; reset works; report/schematic unchanged; inactive viewer not drawing. |
+| B04 | Rapid A→B→A, 20 switches, including switch during first decode and deep zoom request | No wrong-chip/stale frame, duplicate DOM/control/handlers, orphan dialog/GL contexts, unhandled promise rejection or unbounded memory. |
+| B05 | Explode→assemble→top→reset→zoom buttons/wheel→drag rotate→Shift-drag pan, 2×/8×/max supported zoom | Smooth correct orientation and anchor, no jumping/clipped edges, controls and scale retain meaning; reset returns intended camera. |
+| B06 | Toggle each layer and each via; isolate all individual layers; restore all; change palette and spacing/brightness | Correct name and visible pixels/geometry for exact layer; no reordered or phantom geometry; no dirty cross-project settings. |
+| B07 | Toggle Performance ↔ quality repeatedly during drag/zoom and loading | No raw GDS reads/full prepare/zero render; correct lower-detail and recovery, no buffer overshoot. |
+| B08 | Expand (fullscreen or modal fallback), resize, Escape/close; change light/dark; reload preferences; keyboard + focus | Same die and responsive sizing; no trapped focus, blank display, leaked event handlers or global theme conflicts. |
+| B09 | Mobile/touch (320/375/390px width, actual or emulated), rotate, pinch, page scroll outside canvas, expand/close | Controls reachable, no horizontal overflow; page scroll and touch gestures behave as before. Test reduced motion. |
+| B10 | Network intercept: delay manifest/tiles; 404/corrupt tile or mask; no WebGL2/context-lost; unavailable DecompressionStream; storage disabled | Preview remains, accurate fallback/degraded status, no runaway retries or crash. Retry/recover or legacy fallback as designed. |
+| B11 | Capture network traffic through routes, deep zoom, switching | No GDS file fetch, raw parser, `coords.wasm`, standalone `app.js`, live `POST viewport`, `quality` polling, upload requests or other-chip heavy data. Zoom loads only bounded set of tiles/masks. Correct MIME/path. |
+| B12 | Open two legitimate project windows; close one while loading; navigate browser back/forward | No shared global model, interference or stale settings; no leaked contexts/frames/requests. |
+| B13 | Visit all existing schematic/report/project navigation and simple views; run existing automated regressions | No unrelated regressions. |
+| B14 | If capture is shipped: both 4K views with/without label/bg, at cold and warm zoom, failure/cancel/switch during export | Valid 3840×2160 PNG from correct chip and camera, no fake full detail or camera mutation, bounded memory and cleanup. |
+
+Test network assertions programmatically. Treat a console warning about intentionally forced failure differently from an unexpected runtime error. No uncaught exceptions/unhandled promise rejections in normal use. Browser tests should wait for the real readiness signal or visible canvas render, not a fixed arbitrary sleep. Use actual pointer actions for interactions.
+
+### 7.3 Visual and physical correctness acceptance
+
+For **both projects**, save comparable screenshots for legacy, modern candidate, and pinned standalone with the same verified GDS and selected layers. Use the same viewport, DPR, brightness, palette, layer visibility, view (assembled / exploded / top / isolated) and matching world region at 2×, 8× and max zoom; capture intermediate motion if needed. Because visual shader/material changes are deliberate, do not use a naive full-image pixel-equality assertion against the old renderer. Compare screenshots side-by-side and verify:
+
+- die outline and aspect, physical dimensions/scale bar and relative alignment of layers;
+- correct chip identity and known notable blocks (choose from verified project views); hidden vias/metal visibility and layer order;
+- no missing macro geometry, reversed/mirrored Y, tile seams, diagonals collapsed into boxes, z-fighting or phantom layer;
+- fine mask detail and legibility when zooming; compare equivalent location and geometry, not merely overall color or sharpness;
+- assembled/exploded camera and materials visibly comparable to modern reference, including standard and performance modes.
+
+Use an independent geometry probe/fixture with known dimensions and layers as an automated check (including nonrectangular paths and tile seams if mesh tiles shipped). Require selected real-die regions to match supported geometry at finest shipped LOD; document meaningful differences and why. If a modern live-only visual effect cannot be matched with static assets, fix the capability or document the specific quality gap and keep legacy default pending owner acceptance. Do not claim equality when source/visual reference could not be obtained. Screenshots are proof of presentation, not chip sign-off/DRC.
+
+**Gate 5:** original build/lint/tests and new data/browser tests pass; visual proof for both chip layouts; all known failures investigated; no unverified correctness claim. Optional functionality must either pass its tests or be excluded from first ship.
+
+## 8. Stage 5 — performance benchmark and release thresholds
+
+Run old and candidate **on the same machine, viewport/DPR, browser build, GPU config and throttling**. Measure each project independently, with at least 5 cold and 5 warm runs per variant. Cold = cleared HTTP cache and new relevant browser context; warm = normal HTTP/browser cache. Use a desktop and a constrained/mobile or integrated-GPU device/profile. Record whether a run is GPU accelerated or software. Where available, test slow-network mobile separately, with a repeatable preset. CPU throttle is only a simulation, not validation of physical mobile GPU memory.
+
+Measure the following through browser performance timings and interaction traces, not by watching a spinner:
+
+- route selection/navigation → preview visible/painted; → first usable interactive canvas paint (correct overview with controls, accepting input); → visible detail settled after scripted close zoom;
+- initial network bytes/request count on selection, separated by resource type and HTTP cache, plus JS CPU parse/decode work; verify no hidden project asset downloads;
+- frame durations (median & p95) and long tasks during fixed 5-second scripted drag/zoom/pan at fit, 2× and 8×, same scripted path and visible layers. Test toggles, explode animation and high zoom; quantify input response, not just peak FPS;
+- peak app-managed GPU bytes, CPU decoded cache bytes, live contexts/observers/frames and heap trend (if instrumentable) during deep zoom and 20 A/B switches; wait for work to settle, use comparable normal GC conditions. Do not claim OS/GPU memory precision from JS heap alone;
+- idle settling (no endless RAFs, timers or tile fetches), errors, context loss and CPU activity, mode differences.
+
+Use relative release thresholds below as **proposed acceptance targets**, not premeasured data or hard universal hardware requirements. Do not change them merely to make the candidate pass; if a measured tradeoff is acceptable, document it and ask owner approval before default switch.
+
+| Metric | Required comparison / gate |
+|---|---|
+| Preview visible, cold and warm | Median ≤ legacy + max(100 ms, 10% of legacy); same or better perceived stability; do not wait for engine or detailed geometry. |
+| First interactive overview | Median ≤ legacy + max(150 ms, 10% of legacy). Correct canvas responds to input even before high-detail tiles finish. |
+| Initial bytes (selected viewer) | ≤ legacy + 10% plus at most 100 KiB compressed code/manifest overhead; explain each delta. No big geometry download at initial fit. No other-chip data. Check served transfer size AND uncached asset count. |
+| Drag / pan / zoom | p95 frame duration ≤ legacy × 1.15 on the same interaction path and quality mode; aim ≤ 16.7 ms median frame for 60 Hz desktop if hardware allows. No sustained freezes or new main-thread >100 ms stalls during gestures. |
+| Close zoom detail | Compare settle time, fidelity and responsiveness. Aim ≤ max(legacy × 1.15, legacy + 150 ms) for equivalent visible region when both provide equivalent data; record extra data if modern has richer detail. No trade of correctness for speed. |
+| GPU/CPU memory | Within documented bounded budgets and no unexplained material regression against legacy at comparable view; no monotonic retained growth across switches; owned caches/contexts released when unmounted. No OOM or unexpected context loss in normal operation. |
+| Idle/other pages | No continuing work after settle, no new parser or global viewer initialization, no regression to non-viewer routes. |
+| Visual quality | §7.3 passes; equivalent or better relevant rendering quality on both chips vs standalone, with explicit documented limitations. |
+
+If only software graphics/headless available, do correctness and request/initial-byte benchmarks, clearly mark hardware timing unverified; keep candidate opt-in until hardware test is possible. A performance fail should trigger profiling, then one localized fix: lazy script/overview loading, avoid eager source blobs, cap DPR/tiles, reduce mask allocation, eliminate repeated uploads/layout reads, adjust culling/eviction, debounce or cancel queued old viewport. Re-run same trace and verify no detail regression; don't hide slow paths by removing visible features or moving loading after a falsely reported ready event.
+
+**Gate 6:** benchmark table and evidence complete for both projects, performance gates satisfied or explicit owner-approved exceptions; correctness still passes. Candidate remains opt-in if blockers persist.
+
+## 9. Stage 6 — packaging, testing distribution, shipping and rollback
+
+1. Check `git diff --stat`, `git diff`, and `git status`; review changed paths. Expected changes: viewer integration/modules/static data, narrowly scoped `workbench.html`/`desktop.js` if necessary, generation/test scripts and docs/CI. No unintended report regeneration, unrelated changes, secrets, local paths, raw private files, build-time parser/WASM/dependencies, scratch artifacts or oversized data dumps. Check licensing/provenance and generated asset sizes. Keep original assets recoverable by git and documented rollback.
+2. Add migration document with exact upstream SHA and update process, static contract/version, source layout revision/hashes and preparation command, project IDs/routes, test and benchmark commands, fallback/preview switch, known limitations, data-quality checks, browser support and how to add a new chip. Update only relevant viewer script/style cache keys or use versioned asset paths. Avoid stale-code/new-data mismatch; manifest schema/version must agree with engine. Host bundles atomically, or upload versioned assets first and switch entry points last. Do not delete old published assets until rollout/rollback window is over.
+3. In a clean checkout of candidate branch (no ambient global variables/generated ignored files), install frozen dependencies, generate/verify assets with documented commands, run existing tests, test suite, build and lint. Start production-like local server and verify all expected file URLs/status/MIME/encoding (especially deflated `.bin` assets; no double auto-decompression). Test subpath hosted route with `<base href="./">` as applicable. Run browser tests on production-style build, not only isolated demo. Check offline/failure paths again. Record test output and exact tested SHA.
+4. Create/retain one reviewable commit series: (a) docs/baselines & unit tests, (b) data registry and compatibility converter/assets, (c) modern engine and portfolio adapter, (d) verified richer static assets if needed, (e) browser/performance tests/fixes, (f) default switch only when gates pass. Do not force-push/reset shared branches or alter standalone repo history. Keep feature flag documented, with legacy default if anything is unverified. Present a PR or preview deployment if supported/authorized, not an automatic production merge.
+5. In preview/staging, run B01–B13 (B14 if applicable) on the deployed URL, direct links and cold/warm caches, on desktop + real mobile where possible. Confirm no 404, version mismatch, wrong chip, external uploads, new asset loads on normal home/report pages, quiet console and network idle. Provide actual before/after screenshots/traces; verify navigation and browser back/forward.
+6. **Only after all gates pass and the owner authorizes release:** switch portfolio default from legacy to candidate in a small separate commit, keep one way to force legacy for rollback/debug during initial rollout, repeat smoke and performance measurements after switching. Push/merge/deploy only according to repository/owner instructions. Do not assume a hosting provider or `main` auto-deploy behavior; inspect repository settings/workflow if accessible. Report the actual deployed commit and URL only if observed. Do not call a local branch “shipped.”
+7. Rollback: if incorrect geometry, unexpected slow first view, significant frame regressions, broken routes, runtime exceptions or repeated OOM/context loss occurs after rollout, immediately revert just the default switch or re-deploy last known-good commit using authorized repo workflow (not a history rewrite). Verify both projects load legacy correctly from a fresh session, preserve new work branch and evidence, fix then repeat gates. Clear/update versioned asset entry points; keep old static assets available. After a stable release and owner's agreement, retire the duplicate legacy runtime (retain git baseline and original source data/provenance); do not leave two permanent independent engines.
+
+## 10. Troubleshooting: if this happens, do exactly this
+
+| Symptom | Investigation and first fix | Do not do |
+|---|---|---|
+| Blank canvas, preview disappears | Inspect first error, actual host/canvas dimensions, image decode, manifest flags/control selectors; keep preview until first successful draw, redraw on visibility/resize. | Add arbitrary timeouts; mark ready without a frame. |
+| `gdsModel`/`overviewMetal` undefined or model layers null | Check injected per-instance model/provider and initialization order; each mount builds fresh arrays. | Put a mutable model in global scope or load both chips' global scripts to hide race. |
+| Wrong chip, data after switching | Inspect project registry and generation token; abort A, dispose it, mount B; prevent late callbacks touching current host. | Reset everything with full page reload; silently default to one board. |
+| `/quality` or `/viewport` 404; `prepare` missing | Confirm static mode (`local:false`, `viewport:false`, no quality poll; format separate). Search all references to flags. | Add fake endpoints or use raw parser to make calls succeed. |
+| Layer black/missing or wrong color | Compare mask filename layer number vs array index, layer order/pair, role/visibility/ink, alpha and “top & !tiled” branch. Test isolated layer and explicit mapping. | Rename arbitrary files or assume every layer is datatype 0. |
+| Tile geometry shifted, wrap, mirrored or wrong scale | Compare original integer tile decode to new output; verify u16 vs u32 delta wrap, tile-relative coordinates, unit exactly once, origin and Y convention, order Contact/M1. Check scale bar physical dimensions. | Adjust camera/scale by eyeball to hide data bug. |
+| Missing diagonal or holes/seams | Inspect source polygon/path and triangulation, cap/edge counts, clip box, true boundary edges and viewport bounds; verify independent fixture. | Replace polygons by bounding boxes, drop unsupported shapes silently. |
+| 404 for image/geometry only in deployment | Inspect resolved manifest URL, base path, case, MIME, tracked filenames, host static config and build output. Check subpath and HTTP compression. | Hardcode localhost/remote GitHub paths or disable security policies. |
+| Slow initial canvas | Profile network/CPU; defer engine and selected detail loads, avoid large overview/resident arrays and both projects' eager scripts, mask decode only when used, keep preview. | Delete useful geometry or hide loading behind false readiness. |
+| Stutters during zoom / GPU OOM | Inspect frame trace, per-buffer/CPU/mask size, cache evictions, DPR; cap/batch/evict, retain low detail, choose smaller static tiles. | Increase GPU caps or force full memory preload. |
+| WebGL context lost/no GL or compression support | Trigger graceful preview/software or legacy fallback with status, cleanup and bounded retry. | Infinite recreate loop, throw repeatedly or show broken controls. |
+| Memory climbs after repeated switches | Track observers/listeners/RAF/inflight fetches, GL programs and buffers, canvases, bitmaps and capture URL cleanup; fix stale completions. | Rely on browser GC alone or refresh workaround. |
+| Keyboard shortcuts/theme/modal broken | Scope handlers to active viewer/host, reuse portfolio theme and modal placement, clean up on close, avoid global body CSS and restore focus. | Import entire standalone host/CSS/file selection. |
+| 4K output blank/low-detail/wrong chip | Load correct export camera's tile set; handle capture cancellation and bounded resources; verify PNG dimensions and pixels. | Call export successful if only a placeholder rendered; ship broken capture UI. |
+| Offline data not found or converter warnings/truncation | Check verified original layout/artifact and exact layer/top-cell mapping; preserve old assets; ask for missing source; use compatibility checkpoint but block quality sign-off if not verified. | Invent data / source revision or declare comparable quality without evidence. |
+| Tests/environment not available | Log exact command/error and what was still run; use existing runtime; don't claim pass; keep opt-in and request missing capability/owner input. | Disable assertions, install random packages, or merge with untested production default. |
+
+## 11. Final report required from the implementation agent
+
+Deliver in the repo's migration doc or the PR description; no “done” without evidence. Use this checklist and fill it in with actual values:
+
+- [ ] Portfolio baseline SHA, new SHA, pinned upstream SHA, branch/PR, and status (local / preview / released).
+- [ ] Files changed and why; upstream code reused vs adapter changes; dependency/license notes.
+- [ ] Asset sources/top cells/revisions/hashes and exact generator command for Aceputer and AceputerV2; indicate old-data compatibility vs verified-source regenerated data; document any deliberate geometry approximation.
+- [ ] Existing build/lint/test command outputs + new tests with counts/results, browser matrix and failure-injection results. Label **not run**, **blocked**, **failed**, or **passed** accurately.
+- [ ] Screenshots (legacy/new/standalone where verified) and geometry/scale checks for both chips; note remaining visual differences.
+- [ ] Benchmark table old vs new, per device/project, cold/warm startup, bytes, p95 frames, memory/cache/cleanup; attach trace location. No fabricated metrics.
+- [ ] Network proof: no raw GDS/runtime parser or live quality/viewport requests.
+- [ ] Default switch/fallback state and known limitations, exact rollback command or procedure; production URL/commit only if actually verified.
+- [ ] Follow-up tasks (optional screenshot/gold control, further refinement, eventual legacy removal) if accurately deferred.
+
+**Stop condition:** if an essential gate is blocked, the correct deliverable is a verified branch/preview that keeps the old viewer as default plus a precise blocker report, not a speculative production deployment. The owner can then supply the missing assets or approve a documented tradeoff. Do not claim the entire migration is complete unless both real project viewers meet the required quality, responsiveness, correctness and deployment gates.
+
+---
+
+### Source references for implementation (read actual pinned code)
+
+- [Portfolio workbench](https://github.com/Ace6Rings/portfolio/blob/412ec52fc735e40ef3198075745f3036465ba65c/workbench.html), [desktop controller](https://github.com/Ace6Rings/portfolio/blob/412ec52fc735e40ef3198075745f3036465ba65c/desktop.js), [legacy viewer controller](https://github.com/Ace6Rings/portfolio/blob/412ec52fc735e40ef3198075745f3036465ba65c/viewer/die.js), [legacy renderer](https://github.com/Ace6Rings/portfolio/blob/412ec52fc735e40ef3198075745f3036465ba65c/viewer/layout.js), [publishing guide](https://github.com/Ace6Rings/portfolio/blob/412ec52fc735e40ef3198075745f3036465ba65c/tools/PUBLISHING.md).
+- [Upstream README](https://github.com/Ace6Rings/gds-viewer/blob/1cd2dbb0cfe430b3336bac31de549289d34a1424/README.md), [upstream layout](https://github.com/Ace6Rings/gds-viewer/blob/1cd2dbb0cfe430b3336bac31de549289d34a1424/assets/layout.js), [upstream GPU renderer](https://github.com/Ace6Rings/gds-viewer/blob/1cd2dbb0cfe430b3336bac31de549289d34a1424/assets/prisms.js), [upstream controller](https://github.com/Ace6Rings/gds-viewer/blob/1cd2dbb0cfe430b3336bac31de549289d34a1424/assets/die.js), [worker](https://github.com/Ace6Rings/gds-viewer/blob/1cd2dbb0cfe430b3336bac31de549289d34a1424/assets/local-worker.js), [host](https://github.com/Ace6Rings/gds-viewer/blob/1cd2dbb0cfe430b3336bac31de549289d34a1424/app.js), [test suite](https://github.com/Ace6Rings/gds-viewer/blob/1cd2dbb0cfe430b3336bac31de549289d34a1424/test/gds-parser.test.js).
+
+**Review limitation:** repository source/README/commit inspection was used to prepare this playbook. The actual raw CPU GDS revisions, generated asset sizes, current deployment setup, and runtime performance were not independently verified; the stages above explicitly require the implementation agent to verify them before shipping. The proposed asset schema, names, benchmarks and branch structure are design decisions, not claims about already-implemented files.

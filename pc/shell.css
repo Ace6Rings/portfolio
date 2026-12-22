@@ -45,8 +45,8 @@
 .xp-caption .close:before,.xp-caption .close:after{width:15px;height:2.5px;left:3px;top:9px;background:white;transform:rotate(45deg)}
 .xp-caption .close:after{transform:rotate(-45deg)}
 .xp-content{flex:1;min-height:0;background:#ece9d8;overflow:auto}
-.welcome-app{--w:586px;--h:auto}
-.welcome-app .xp-content{display:flex;flex-direction:column;border:1px solid #003c9e}
+.welcome-app{--w:586px;--h:auto;overflow:visible}
+.welcome-app .xp-content{display:flex;flex-direction:column;border:1px solid #003c9e;overflow:visible}
 .greeting{flex:1 0 auto;background:#fff;display:flex;min-height:228px;border-bottom:1px solid #aca899}
 .processor{width:32%;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(160deg,#4c96ef,#1563ce);box-shadow:inset -1px 0 0 #0a4299}
 .processor::before{content:"placeholder";font:bold 22px/1 Tahoma,"Trebuchet MS",sans-serif;letter-spacing:.06em;color:#ffffffcc;transform:rotate(-35deg);white-space:nowrap}
@@ -55,10 +55,23 @@
 .greeting p{font:14px/1.53 Tahoma,sans-serif;margin:0 0 12px}
 .greeting p:last-child{margin:0}
 .greeting strong{white-space:nowrap}
-.welcome-actions{padding:13px 15px;display:flex;align-items:center;gap:9px;border-top:1px solid white;font-size:12px}
+.welcome-actions{padding:13px 15px;display:flex;align-items:center;gap:9px;border-top:1px solid white;font-size:12px;position:relative}
 .welcome-actions b{display:block;color:#103e85;font-size:15px;margin-bottom:4px}
 .welcome-actions .xp-button img{width:32px;height:32px}
 .welcome-actions .xp-button{flex:1;padding:11px 12px;display:flex;align-items:center;gap:10px;border-radius:3px;background:linear-gradient(#fff,#f4f4f1 60%,#dedbcf);box-shadow:inset -1px -1px 1px #b5b3a6,inset 1px 1px 1px white,1px 1px #fff;border:1px solid #003c74;white-space:nowrap}
+.simple-callout-wrap{flex:1;display:flex;position:relative;z-index:2}
+.sc-btn-box{position:relative;flex:1;display:flex}
+.sc-btn-box>.xp-button{width:100%;position:relative;z-index:1}
+.simple-callout{position:absolute;inset:0;pointer-events:none;z-index:3}
+.simple-callout img{position:absolute;object-fit:fill;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.sc-circle{left:-14px;top:-12px;width:calc(100% + 28px);height:calc(100% + 24px)}
+.sc-arrow{height:58px!important;width:auto!important;object-fit:contain!important}
+.sc-a1{left:-68px;top:4px;transform:rotate(-90deg)}
+.sc-a2{left:40px;top:-66px;transform:rotate(-20deg)}
+.sc-a3{right:40px;top:-66px;transform:rotate(20deg)}
+.sc-a4{left:40px;bottom:-66px;transform:rotate(200deg)}
+.sc-a5{right:40px;bottom:-66px;transform:rotate(160deg)}
+.sc-note{position:absolute;left:50%;top:calc(100% + 72px);transform:translateX(-50%);z-index:4;pointer-events:none;white-space:nowrap;padding:4px 12px;border-radius:4px;background:#fff;border:2px solid #cc0000;color:#b80000;font:bold 14px/1.2 Tahoma,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .xp-button img{width:18px;height:18px}
 .xp-button.primary{box-shadow:inset 0 0 0 2px #84bbf8,1px 1px #fff}
 .xp-button:hover{box-shadow:inset 0 0 0 2px #ffbe55,1px 1px #fff}
@@ -205,6 +218,7 @@
  .welcome-actions{flex-wrap:wrap;justify-content:center;padding:10px;gap:8px}
  .welcome-actions a.xp-button{flex-basis:235px;white-space:normal}
  .welcome-actions a.xp-button{padding:6px 10px}
+ .simple-callout-wrap{flex:1;min-width:235px}
  .folder-view aside{display:none}
  .explorer-bar{gap:3px;padding:3px}
  .explorer-bar img{width:21px;height:21px}
@@ -218,6 +232,17 @@
 }
 @container app-window (max-width:355px){.processor{display:none}}
 @media(max-height:570px) and (max-width:650px){.welcome-app:not(.resized){top:50%;max-height:calc(100% - 20px)}}
+@media(max-width:650px){
+ .simple-callout-wrap{flex-direction:column;align-items:stretch;margin-bottom:4px;gap:14px}
+ .welcome-actions .sc-btn-box>a.xp-button{flex:1 1 auto;width:100%;height:auto}
+ .sc-circle{left:-8px;top:-8px;width:calc(100% + 16px);height:calc(100% + 16px)}
+ .sc-arrow{height:38px!important}
+ .sc-a1{left:-34px;top:12px;transform:rotate(-90deg)}
+ .sc-a2{left:36px;top:-40px;transform:rotate(-18deg)}
+ .sc-a3{right:36px;top:-40px;transform:rotate(18deg)}
+ .sc-a4,.sc-a5{display:none}
+ .sc-note{position:static;transform:none;align-self:center;margin-top:0;font-size:13px;padding:4px 10px}
+}
 @media(max-height:610px) and (min-width:651px){#shortcuts a{height:73px}#shortcuts img{width:40px;height:40px}}
 @media print{.resize-grip,#shortcuts,#start-menu,#calendar,#taskbar,.xp-caption,.xp-window:not(.workspace-app){display:none!important}
  #pc,#windows,.workspace-app,#workbench{position:static;transform:none;display:block;width:auto;height:auto;overflow:visible;max-height:none;background:none;box-shadow:none;padding:0;border:0}}

@@ -55,7 +55,20 @@ function initDesktop(boards) {
      </article>
     </div>
     <footer class="welcome-actions">
-      <a class="xp-button" href="simple.html" data-view="simple">${appIcon('simple')}<span><b>Simple view</b>Open plain HTML page</span></a>
+      <div class="simple-callout-wrap">
+        <div class="sc-btn-box">
+          <a class="xp-button" href="simple.html" data-view="simple">${appIcon('simple')}<span><b>Simple view</b>Open plain HTML page</span></a>
+          <div class="simple-callout" aria-hidden="true">
+            <img class="sc-circle" src="public/assets/callout/red-circle.svg" alt="">
+            <img class="sc-arrow sc-a1" src="public/assets/callout/red-arrow.svg" alt="">
+            <img class="sc-arrow sc-a2" src="public/assets/callout/red-arrow.svg" alt="">
+            <img class="sc-arrow sc-a3" src="public/assets/callout/red-arrow.svg" alt="">
+            <img class="sc-arrow sc-a4" src="public/assets/callout/red-arrow.svg" alt="">
+            <img class="sc-arrow sc-a5" src="public/assets/callout/red-arrow.svg" alt="">
+          </div>
+        </div>
+        <span class="sc-note">click if you are Johnny or Nick</span>
+      </div>
       <a class="xp-button" href="#desktop" data-view="desktop">${appIcon('explorer')}<span><b>Interactive desktop</b>Explore Windows XP and KiCad</span></a>
     </footer>`;
  }
